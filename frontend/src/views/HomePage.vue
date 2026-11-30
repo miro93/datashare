@@ -1,61 +1,100 @@
 <template>
   <ion-page>
-    <ion-header :translucent="true">
-      <ion-toolbar>
-        <ion-title>Blank</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <ion-content :fullscreen="true" class="ds-home">
+      <div class="ds-page">
+        <AppHeader />
 
-    <ion-content :fullscreen="true">
-      <ion-header collapse="condense">
-        <ion-toolbar>
-          <ion-title size="large">Blank</ion-title>
-        </ion-toolbar>
-      </ion-header>
+        <main class="ds-main">
+          <h1 class="ds-title">Tu veux partager un fichier ?</h1>
+          <div class="ds-halo">
+            <!-- Le dépôt de fichier arrive avec l'US01 : le bouton est présent mais inactif. -->
+            <button
+              type="button"
+              class="ds-upload ds-focusable"
+              disabled
+              aria-label="Ajouter un fichier (bientôt disponible)"
+            >
+              <img :src="uploadCloud" alt="" width="48" height="48" />
+            </button>
+          </div>
+        </main>
 
-      <div id="container">
-        <strong>Ready to create an app?</strong>
-        <p>
-          Start with Ionic
-          <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components"
-            >UI Components</a
-          >
-        </p>
+        <footer class="ds-footer">
+          <p class="ds-footer__inner">Copyright DataShare<span class="ds-copy">©</span> 2025</p>
+        </footer>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
+import { IonContent, IonPage } from '@ionic/vue';
+
+import uploadCloud from '@/assets/upload-cloud.svg';
+import AppHeader from '@/components/AppHeader.vue';
 </script>
 
 <style scoped>
-#container {
-  text-align: center;
-
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+.ds-home {
+  --background: var(--ds-gradient);
 }
 
-#container strong {
-  font-size: 20px;
-  line-height: 26px;
+.ds-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
 }
 
-#container p {
-  font-size: 16px;
-  line-height: 22px;
+.ds-main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+}
 
-  color: #8c8c8c;
-
+.ds-title {
   margin: 0;
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 40px;
+  text-align: center;
+  color: var(--ds-black);
 }
 
-#container a {
-  text-decoration: none;
+.ds-halo {
+  display: flex;
+  padding: 24px;
+  background: var(--ds-halo);
+  border-radius: 240px;
+}
+
+.ds-upload {
+  display: flex;
+  padding: 24px;
+  background: var(--ds-night);
+  border: 0;
+  border-radius: 240px;
+  cursor: not-allowed;
+}
+
+.ds-upload img {
+  display: block;
+}
+
+.ds-footer__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+  font-family: var(--ds-font-footer);
+  font-size: 16px;
+  line-height: 24px;
+  color: #fff;
+}
+
+.ds-copy {
+  font-size: 10.32px;
 }
 </style>

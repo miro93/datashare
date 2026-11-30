@@ -1,0 +1,125 @@
+import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
+import Keycloak from 'keycloak-js';
+import { reactive, readonly } from 'vue';
+
+import { tokenStore } from './tokenStore';
+
+import { config } from '@/config';
+
+export interface Profile {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  hasAvatar: boolean;
+}
+
+const state = reactive({
+  /** Faux tant que l'état de connexion n'est pas connu (évite d'afficher le mauvais en-tête). */
+  ready: false,
+  authenticated: false,
+  profile: null as Profile | null,
+});
+
+const keycloak = new Keycloak({ url: config.keycloakUrl, realm: config.realm, clientId: config.clientId });
+
+const isNative = () => Capacitor.isNativePlatform();
+const webRedirectUri = () => `${window.location.origin}/`;
+
+async function persistTokens(): Promise<void> {
+  if (!isNative() || !keycloak.token || !keycloak.refreshToken) return;
+  await tokenStore.save({ token: keycloak.token, refreshToken: keycloak.refreshToken, idToken: keycloak.idToken });
+}
+
+async function onSignedOut(): Promise<void> {
+  state.authenticated = false;
+  state.profile = null;
+  if (isNative()) await tokenStore.clear();
+}
+
+/** Jeton d'accès valide, renouvelé s'il expire dans moins de 30 secondes. */
+export async function getAccessToken(): Promise<string | undefined> {
+  if (!keycloak.authenticated) return undefined;
+  try {
+    await keycloak.updateToken(30);
+    return keycloak.token;
+  } catch {
+    await onSignedOut();
+    return undefined;
+  }
+}
+
+async function loadProfile(): Promise<void> {
+  const token = await getAccessToken();
+  if (!token) return;
+  const response = await fetch(`${config.apiUrl}/me`, { headers: { Authorization: `Bearer ${token}` } });
+  state.profile = response.ok ? ((await response.json()) as Profile) : null;
+}
+
+/**
+ * Apps natives : la connexion se fait dans le navigateur du système, qui revient dans l'app par
+ * un lien profond. On recharge alors l'app avec la réponse de Keycloak dans l'URL, pour que
+ * keycloak-js termine l'échange du code (PKCE) comme sur le web.
+ */
+async function listenForNativeRedirect(): Promise<void> {
+  await App.addListener('appUrlOpen', ({ url }) => {
+    if (!url.startsWith(config.nativeRedirectUri)) return;
+    void Browser.close().catch(() => undefined);
+    const fragment = url.split('#')[1];
+    window.location.replace(fragment ? `/#${fragment}` : '/');
+  });
+}
+
+export async function initAuth(): Promise<void> {
+  keycloak.onAuthSuccess = () => void persistTokens();
+  keycloak.onAuthRefreshSuccess = () => void persistTokens();
+  keycloak.onAuthLogout = () => void onSignedOut();
+
+  try {
+    if (isNative()) {
+      await listenForNativeRedirect();
+      const stored = await tokenStore.load();
+      state.authenticated = await keycloak.init({ pkceMethod: 'S256', checkLoginIframe: false, ...stored });
+    } else {
+      state.authenticated = await keycloak.init({
+        pkceMethod: 'S256',
+        // Retrouve la session Keycloak sans quitter la page, dans une iframe invisible.
+        onLoad: 'check-sso',
+        silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
+        checkLoginIframe: false,
+      });
+    }
+    if (state.authenticated) await loadProfile();
+  } catch {
+    await onSignedOut();
+  } finally {
+    state.ready = true;
+  }
+}
+
+export async function login(): Promise<void> {
+  if (isNative()) {
+    await Browser.open({ url: await keycloak.createLoginUrl({ redirectUri: config.nativeRedirectUri }) });
+  } else {
+    await keycloak.login({ redirectUri: webRedirectUri() });
+  }
+}
+
+export async function logout(): Promise<void> {
+  if (isNative()) {
+    const url = keycloak.createLogoutUrl({ redirectUri: config.nativeRedirectUri });
+    await onSignedOut();
+    keycloak.clearToken();
+    await Browser.open({ url });
+  } else {
+    await keycloak.logout({ redirectUri: webRedirectUri() });
+  }
+}
+
+const publicState = readonly(state);
+
+export function useAuth(): { state: typeof publicState; login: typeof login; logout: typeof logout } {
+  return { state: publicState, login, logout };
+}
