@@ -12,9 +12,7 @@ export default defineConfig({
     // Instrumente le code servi au navigateur pour mesurer la couverture des scénarios de bout
     // en bout. Chargé seulement si VITE_COVERAGE=true (voir le script test:e2e:coverage) : même
     // inactif, le plugin force build.sourcemap à true, y compris pour le build de production.
-    ...(process.env.VITE_COVERAGE === 'true'
-      ? [istanbul({ include: 'src/*', extension: ['.ts', '.vue'] })]
-      : []),
+    ...(process.env.VITE_COVERAGE === 'true' ? [istanbul({ include: 'src/*', extension: ['.ts', '.vue'] })] : []),
   ],
   server: {
     // Traefik (dans Docker) joint ce serveur : 127.0.0.1 en local, 0.0.0.0 en CI (VITE_DEV_HOST).
