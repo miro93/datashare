@@ -1,0 +1,7 @@
+{
+  "name": "datashare-frontend",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "vue-vite"
+}
