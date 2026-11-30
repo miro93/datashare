@@ -12,7 +12,7 @@ services:
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.tls=true
-      - --entrypoints.websecure.http.middlewares=security-headers@file,rate-limit@file
+      - --entrypoints.websecure.http.middlewares=security-headers@file
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:80:80"
       - "${BIND_ADDRESS:-127.0.0.1}:443:443"
@@ -71,6 +71,7 @@ services:
     volumes:
       - ./infra/keycloak/datashare-realm.json:/opt/keycloak/data/import/datashare-realm.json:ro
       - ./infra/keycloak/password-blacklist.txt:/opt/keycloak/data/password-blacklists/password-blacklist.txt:ro
+      - ./infra/keycloak/themes/datashare:/opt/keycloak/themes/datashare:ro
     # Console d'administration : uniquement depuis la machine locale, jamais via Traefik.
     ports:
       - "127.0.0.1:8081:8080"

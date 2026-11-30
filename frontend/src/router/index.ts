@@ -6,10 +6,6 @@ import HomePage from '../views/HomePage.vue';
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    redirect: '/home',
-  },
-  {
-    path: '/home',
     name: 'Home',
     component: HomePage,
   },

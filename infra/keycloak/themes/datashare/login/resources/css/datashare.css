@@ -1,0 +1,176 @@
+/* Thème DataShare pour les pages Keycloak — valeurs reprises des maquettes Figma. */
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../fonts/dm-sans-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../fonts/dm-sans-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 16px;
+  color: #1e1e1e;
+}
+
+.ds-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-image: linear-gradient(174.89deg, rgb(255, 184, 140) 2.2853%, rgb(222, 98, 98) 97.715%);
+}
+
+.ds-header__inner,
+.ds-footer__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.ds-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-brand {
+  flex: 1 0 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
+  color: #000;
+  text-decoration: none;
+}
+
+.ds-main {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.ds-card {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.25);
+}
+
+.ds-card__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 40px;
+  text-align: center;
+  color: #000;
+}
+
+.ds-form { display: flex; flex-direction: column; gap: 24px; }
+.ds-fields { display: flex; flex-direction: column; gap: 16px; }
+.ds-field { display: flex; flex-direction: column; gap: 8px; }
+
+.ds-field label { line-height: 1.4; color: #1e1e1e; }
+
+.ds-field input {
+  width: 100%;
+  min-width: 240px;
+  padding: 12px 16px;
+  font: inherit;
+  line-height: 16px;
+  color: #1e1e1e;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+}
+
+.ds-field input::placeholder { color: #b3b3b3; opacity: 1; }
+.ds-field input[aria-invalid="true"] { border-color: #900b09; }
+
+.ds-hint { font-size: 14px; line-height: 1.4; color: #757575; }
+.ds-error { font-size: 14px; line-height: 1.4; color: #900b09; }
+
+.ds-actions { display: flex; flex-direction: column; gap: 8px; }
+
+.ds-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  font: inherit;
+  line-height: 16px;
+  white-space: nowrap;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ds-btn--dark { color: #f3eeea; background: #2c2c2c; }
+.ds-btn--link { color: #e27f29; background: transparent; }
+.ds-btn--primary {
+  width: 100%;
+  color: #ba681f;
+  background: rgba(255, 129, 45, 0.13);
+  border-color: rgba(205, 94, 20, 0.5);
+}
+
+.ds-btn:hover { filter: brightness(0.95); }
+
+/* Focus visible au clavier sur tous les éléments interactifs. */
+.ds-btn:focus-visible,
+.ds-brand:focus-visible,
+.ds-field input:focus-visible {
+  outline: 2px solid #100218;
+  outline-offset: 2px;
+}
+
+.ds-alert {
+  padding: 12px 16px;
+  line-height: 1.4;
+  border: 1px solid;
+  border-radius: 8px;
+}
+.ds-alert--error { color: #900b09; background: #fee9e7; border-color: #f4776a; }
+.ds-alert--warning { color: #682d03; background: #fffbeb; border-color: #e5a000; }
+.ds-alert--success, .ds-alert--info { color: #1e3a8a; background: #e5edff; border-color: #a8c1ff; }
+
+.ds-info { text-align: center; }
+
+.ds-footer__inner {
+  font-family: "Inter", system-ui, sans-serif;
+  line-height: 24px;
+  color: #fff;
+}
+.ds-copy { font-size: 10.32px; }
+
+@media (max-width: 480px) {
+  .ds-brand { font-size: 28px; }
+}

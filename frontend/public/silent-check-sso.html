@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>DataShare</title>
+  </head>
+  <body>
+    <!-- Page chargée dans une iframe invisible par keycloak-js pour retrouver la session. -->
+    <script>
+      parent.postMessage(location.href, location.origin);
+    </script>
+  </body>
+</html>

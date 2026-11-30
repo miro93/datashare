@@ -7,10 +7,12 @@ http:
       rule: PathPrefix(`/auth/realms/datashare`) || PathPrefix(`/auth/resources`)
       entryPoints: [websecure]
       service: keycloak
+      middlewares: [rate-limit]
     api:
       rule: PathPrefix(`/api`)
       entryPoints: [websecure]
       service: api
+      middlewares: [rate-limit]
     frontend:
       rule: PathPrefix(`/`)
       entryPoints: [websecure]
@@ -30,7 +32,7 @@ http:
         servers:
           - url: http://host.docker.internal:5173
   middlewares:
-    # Appliqués à toutes les requêtes HTTPS (voir compose.yaml). Les en-têtes propres à chaque
+    # Appliqué à toutes les requêtes HTTPS (voir compose.yaml). Les en-têtes propres à chaque
     # application (CSP, X-Frame-Options, Referrer-Policy) sont posés par l'API et par Keycloak.
     security-headers:
       headers:
@@ -40,7 +42,8 @@ http:
         customResponseHeaders:
           Server: ""
           X-Powered-By: ""
-    # Limite anti-flood par adresse IP ; les règles métier fines sont dans l'API.
+    # Limite anti-flood par adresse IP, appliquée à Keycloak et à l'API (pas aux fichiers
+    # statiques du front) ; les règles métier fines sont dans l'API.
     rate-limit:
       rateLimit:
         average: 100
