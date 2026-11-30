@@ -1,5 +1,6 @@
 plugins {
 	java
+	jacoco
 	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("org.graalvm.buildtools.native") version "1.1.18"
@@ -43,6 +44,80 @@ dependencies {
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.withType<Test> {
-	useJUnitPlatform()
+// Tests unitaires : sans contexte Spring ni Docker.
+tasks.test {
+	useJUnitPlatform { excludeTags("integration") }
+	finalizedBy(tasks.jacocoTestReport)
+}
+
+// Tests d'intégration : contexte Spring complet et vrai PostgreSQL (Testcontainers).
+val integrationTest by tasks.registering(Test::class) {
+	description = "Exécute les tests d'intégration (classes marquées @Tag(\"integration\"))."
+	group = "verification"
+	testClassesDirs = sourceSets.test.get().output.classesDirs
+	classpath = sourceSets.test.get().runtimeClasspath
+	useJUnitPlatform { includeTags("integration") }
+	shouldRunAfter(tasks.test)
+	finalizedBy("jacocoIntegrationTestReport")
+}
+
+tasks.check {
+	dependsOn(integrationTest)
+}
+
+// Un rapport de couverture par niveau de test : build/reports/jacoco/<niveau>/html/index.html
+fun JacocoReport.configureFor(level: String, executionFile: String) {
+	group = "verification"
+	executionData.setFrom(layout.buildDirectory.file("jacoco/$executionFile"))
+	sourceSets(sourceSets.main.get())
+	reports {
+		xml.required = true
+		csv.required = true
+		html.outputLocation = layout.buildDirectory.dir("reports/jacoco/$level/html")
+		xml.outputLocation = layout.buildDirectory.file("reports/jacoco/$level/jacoco.xml")
+		csv.outputLocation = layout.buildDirectory.file("reports/jacoco/$level/jacoco.csv")
+	}
+}
+
+tasks.jacocoTestReport {
+	dependsOn(tasks.test)
+	configureFor("unit", "test.exec")
+}
+
+tasks.register<JacocoReport>("jacocoIntegrationTestReport") {
+	description = "Rapport de couverture des tests d'intégration."
+	dependsOn(integrationTest)
+	configureFor("integration", "integrationTest.exec")
+}
+
+// Couverture du code de l'API pendant les scénarios de bout en bout : l'API est lancée avec
+// l'agent JaCoCo (voir TESTING.md), qui écrit build/jacoco/e2e.exec à son arrêt.
+tasks.register<JacocoReport>("jacocoE2eReport") {
+	description = "Rapport de couverture de l'API pendant les tests de bout en bout."
+	configureFor("e2e", "e2e.exec")
+}
+
+tasks.register<JacocoReport>("jacocoAllTestsReport") {
+	description = "Rapport de couverture cumulé des tests unitaires et d'intégration."
+	dependsOn(tasks.test, integrationTest)
+	configureFor("all", "test.exec")
+	executionData.from(layout.buildDirectory.file("jacoco/integrationTest.exec"))
+}
+
+tasks.check {
+	dependsOn("jacocoAllTestsReport")
+}
+
+tasks.register("jacocoAgentPath") {
+	description = "Affiche le chemin de l'agent JaCoCo à passer à la JVM (-javaagent)."
+	group = "verification"
+	val agentJar = configurations["jacocoAgent"]
+	val target = layout.buildDirectory.dir("jacoco-agent")
+	doLast {
+		copy {
+			from(zipTree(agentJar.singleFile)) { include("jacocoagent.jar") }
+			into(target)
+		}
+		println(target.get().file("jacocoagent.jar").asFile.absolutePath)
+	}
 }
