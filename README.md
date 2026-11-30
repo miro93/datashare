@@ -9,7 +9,7 @@ et obtient un lien de téléchargement temporaire.
 |---|---|
 | `backend/` | API REST — Spring Boot 4.2, Java 25, Gradle (Kotlin DSL), image native GraalVM |
 | `frontend/` | Client web et mobile — Vue 3, Ionic, Capacitor (`android/`, `ios/`), Bun |
-| `infra/` | Configuration de Traefik et du realm Keycloak pour le développement |
+| `infra/` | Configuration de Traefik, de ClamAV et de Keycloak (realm, thème de connexion) |
 | `docs/` | [Architecture](docs/architecture.md), [MCD](docs/mcd.md), [contrat OpenAPI](docs/openapi.yaml) |
 | `compose.yaml` | Environnement de développement : Traefik, PostgreSQL, Keycloak, RustFS (S3), ClamAV |
 
@@ -42,7 +42,8 @@ avertissement à accepter.
 
 ```bash
 # API sur http://localhost:8080, exposée sur https://localhost/api
-cd backend && ./gradlew bootRun
+# (les identifiants de la base viennent du fichier .env)
+cd backend && set -a && . ../.env && set +a && ./gradlew bootRun
 
 # Front sur http://localhost:5173, exposé sur https://localhost
 cd frontend && bun install && bun run dev
@@ -51,9 +52,28 @@ cd frontend && bun install && bun run dev
 ## Vérifier
 
 ```bash
-cd backend && ./gradlew build                                  # compilation et tests
+cd backend && ./gradlew build                                  # compilation et tests (Docker requis : Testcontainers)
 cd frontend && bun run lint && bun run test:unit && bun run build
 ```
+
+Tests de bout en bout (inscription et connexion dans un vrai navigateur, à travers Traefik).
+L'environnement Docker et l'API doivent être démarrés :
+
+```bash
+cd frontend && bunx playwright install chromium && bun run test:e2e
+```
+
+## Authentification
+
+- **Inscription et connexion** (US03, US04) : pages servies par Keycloak avec le thème
+  `infra/keycloak/themes/datashare`, conforme aux maquettes. Le front utilise `keycloak-js`
+  (flux « authorization code » avec PKCE) et l'API valide le JWT reçu.
+- **Profil** : `GET /api/v1/me` renvoie l'utilisateur du jeton et le crée en base à sa
+  première requête (table `utilisateur`, migration Flyway).
+- **Apps natives** : la connexion s'ouvre dans le navigateur du système et revient dans l'app
+  par le lien `io.github.miro93.datashare://callback` ; les jetons sont conservés dans le
+  stockage chiffré de l'appareil. Les adresses de Keycloak et de l'API se règlent dans
+  `frontend/.env` (voir `frontend/.env.example`).
 
 ## Image native
 

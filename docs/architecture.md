@@ -69,6 +69,8 @@ L'ensemble est décrit dans un Docker Compose pour le développement et la démo
   5 minutes avec rotation du jeton de renouvellement.
 - **Console d'administration Keycloak** : jamais routée par Traefik, accessible uniquement
   depuis la machine qui héberge Keycloak.
+- **HTTPS et Keycloak** : HTTPS est obligatoire pour tout accès externe au realm ; seul le
+  réseau interne (l'API qui récupère les clés de signature) peut le joindre en HTTP.
 - **Mots de passe** : ceux des comptes sont hashés par Keycloak ; ceux des fichiers sont
   hashés par l'API et jamais restitués.
 - **Chiffrement au repos** : chiffrement côté serveur activé sur le bucket S3.
