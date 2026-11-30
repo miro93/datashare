@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DataShare</string>
+    <string name="title_activity_main">DataShare</string>
+    <string name="package_name">io.github.miro93.datashare</string>
+    <string name="custom_url_scheme">io.github.miro93.datashare</string>
+</resources>

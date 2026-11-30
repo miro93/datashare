@@ -1,0 +1,53 @@
+# Configuration de Traefik pour le développement (aucun accès au socket Docker).
+# /auth/realms/datashare et /auth/resources -> Keycloak ; la console d'administration n'est pas routée.
+# /api -> API Spring Boot (8080) et / -> serveur Vite du front (5173), lancés sur la machine.
+http:
+  routers:
+    keycloak:
+      rule: PathPrefix(`/auth/realms/datashare`) || PathPrefix(`/auth/resources`)
+      entryPoints: [websecure]
+      service: keycloak
+    api:
+      rule: PathPrefix(`/api`)
+      entryPoints: [websecure]
+      service: api
+    frontend:
+      rule: PathPrefix(`/`)
+      entryPoints: [websecure]
+      service: frontend
+      priority: 1
+  services:
+    keycloak:
+      loadBalancer:
+        servers:
+          - url: http://keycloak:8080
+    api:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:8080
+    frontend:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:5173
+  middlewares:
+    # Appliqués à toutes les requêtes HTTPS (voir compose.yaml). Les en-têtes propres à chaque
+    # application (CSP, X-Frame-Options, Referrer-Policy) sont posés par l'API et par Keycloak.
+    security-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        customResponseHeaders:
+          Server: ""
+          X-Powered-By: ""
+    # Limite anti-flood par adresse IP ; les règles métier fines sont dans l'API.
+    rate-limit:
+      rateLimit:
+        average: 100
+        burst: 200
+        period: 1s
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: false

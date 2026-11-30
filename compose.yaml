@@ -1,0 +1,114 @@
+# Environnement de développement DataShare.
+# Tous les ports sont publiés sur 127.0.0.1 uniquement. Pour tester depuis un appareil du
+# réseau local, définir BIND_ADDRESS=0.0.0.0 dans .env : seul Traefik (80/443) est alors ouvert.
+name: datashare
+
+services:
+  traefik:
+    image: traefik:v3.8
+    command:
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls=true
+      - --entrypoints.websecure.http.middlewares=security-headers@file,rate-limit@file
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:80:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:443:443"
+    volumes:
+      - ./infra/traefik/dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: datashare
+      POSTGRES_USER: ${DB_USER:?copier .env.example vers .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 10
+
+  keycloak-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${KEYCLOAK_DB_USER:?}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql
+    networks: [keycloak-db]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:?}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+    volumes:
+      - ./infra/keycloak/datashare-realm.json:/opt/keycloak/data/import/datashare-realm.json:ro
+      - ./infra/keycloak/password-blacklist.txt:/opt/keycloak/data/password-blacklists/password-blacklist.txt:ro
+    # Console d'administration : uniquement depuis la machine locale, jamais via Traefik.
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    networks: [default, keycloak-db]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  storage:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?}
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - storage-data:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  clamav:
+    image: clamav/clamav-debian:1.5
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - clamav-data:/var/lib/clamav
+      - ./infra/clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+    security_opt: [no-new-privileges:true]
+
+networks:
+  # La base de Keycloak n'est joignable que par Keycloak.
+  keycloak-db:
+    internal: true
+
+volumes:
+  db-data:
+  keycloak-db-data:
+  storage-data:
+  clamav-data:

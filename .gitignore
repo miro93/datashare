@@ -7,3 +7,6 @@ url_figma.txt
 # Outils locaux
 .remember/
 .DS_Store
+
+# Secrets locaux
+.env
