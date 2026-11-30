@@ -1,0 +1,112 @@
+# Plan de tests
+
+## Niveaux de tests
+
+| Niveau | Outil | Ce qui est vérifié | Emplacement |
+|---|---|---|---|
+| Unitaire back-end | JUnit 5, Mockito | Une classe isolée, sans contexte Spring ni Docker | `backend/src/test`, classes `*UnitTests` |
+| Intégration back-end | Spring Boot Test, Testcontainers | L'API complète contre un vrai PostgreSQL : sécurité, base, migrations | `backend/src/test`, classes marquées `@Tag("integration")` |
+| Unitaire front-end | Vitest, Vue Test Utils | Composants et module d'authentification, dépendances simulées | `frontend/tests/unit` |
+| Bout en bout | Playwright (ordinateur et mobile) | Parcours réels dans un navigateur, à travers Traefik, Keycloak et l'API | `frontend/tests/e2e` |
+
+Il n'y a pas de suite de tests d'acceptation séparée : les scénarios de bout en bout sont
+nommés par user story et vérifient leurs critères d'acceptation.
+
+## Critères d'acceptation couverts
+
+| User story | Critère | Scénario |
+|---|---|---|
+| US03 | Un visiteur crée un compte et arrive connecté | `un visiteur crée son compte et arrive connecté sur DataShare` |
+| US03 | Mot de passe conforme à la politique | `un mot de passe trop faible est refusé`, `un mot de passe très courant est refusé` |
+| US03 | Les deux saisies du mot de passe sont identiques | `deux mots de passe différents sont refusés` |
+| US03 | Email unique | `un email déjà utilisé est refusé` |
+| US04 | Connexion par email et mot de passe | `un utilisateur se déconnecte puis se reconnecte avec ses identifiants` |
+| US04 | Le JWT authentifie les requêtes vers l'API | même scénario (profil lu sur `GET /api/v1/me`), `l'API refuse une requête sans jeton` |
+| US04 | Identifiants incorrects refusés | `un mauvais mot de passe est refusé avec un message` |
+| US04 | La session survit au rechargement | `la session est retrouvée après un rechargement de la page` |
+
+Un test est accepté s'il passe en local et en CI ; une pull request n'est fusionnée que si
+tous les niveaux sont verts.
+
+## Exécution
+
+```bash
+# Back-end : tests unitaires, tests d'intégration et rapports de couverture (Docker requis)
+cd backend && ./gradlew build
+./gradlew test                # unitaires seuls
+./gradlew integrationTest     # intégration seule
+
+# Front-end : tests unitaires avec couverture
+cd frontend && bun run test:unit:coverage
+
+# Bout en bout : environnement Docker et API démarrés (voir README)
+cd frontend && bun run test:e2e
+```
+
+### Bout en bout avec couverture
+
+```bash
+# 1. Démarrer l'API avec l'agent JaCoCo (depuis la racine du dépôt)
+cd backend && ./gradlew bootJar && AGENT="$(./gradlew -q jacocoAgentPath | tail -1)" && cd ..
+set -a && . ./.env && set +a
+java "-javaagent:$AGENT=destfile=backend/build/jacoco/e2e.exec" -jar backend/build/libs/datashare-0.0.1-SNAPSHOT.jar
+
+# 2. Dans un autre terminal : scénarios avec le front instrumenté (aucun serveur Vite déjà lancé)
+cd frontend && bun run test:e2e:coverage
+
+# 3. Arrêter l'API (Ctrl+C) puis produire le rapport du back-end
+cd backend && ./gradlew jacocoE2eReport
+```
+
+## Rapports de couverture
+
+| Rapport | Emplacement après exécution |
+|---|---|
+| Back-end, tests unitaires | `backend/build/reports/jacoco/unit/html/index.html` |
+| Back-end, tests d'intégration | `backend/build/reports/jacoco/integration/html/index.html` |
+| Back-end, unitaires + intégration | `backend/build/reports/jacoco/all/html/index.html` |
+| Back-end, bout en bout | `backend/build/reports/jacoco/e2e/html/index.html` |
+| Front-end, tests unitaires | `frontend/coverage/unit/index.html` |
+| Front-end, bout en bout | `frontend/coverage/e2e/index.html` |
+| Scénarios Playwright | `frontend/playwright-report/index.html` |
+
+En CI, ces rapports sont joints à chaque exécution (artefacts) et une synthèse apparaît dans
+le résumé du job. `python3 scripts/coverage_summary.py` produit la même synthèse en local.
+
+## Seuil de couverture
+
+Objectif indicatif : **70 % des lignes**. Il est mesuré et affiché, sans faire échouer la CI.
+
+Mesures du 30 novembre 2026 (étape « authentification ») :
+
+| Rapport | Lignes couvertes | Couverture | Objectif 70 % |
+|---|---|---|---|
+| Back-end — tests unitaires | 34 / 67 | 50.7 % | non atteint |
+| Back-end — tests d'intégration | 59 / 67 | 88.1 % | atteint |
+| Back-end — unitaires + intégration | 59 / 67 | 88.1 % | atteint |
+| Back-end — bout en bout | 54 / 67 | 80.6 % | atteint |
+| Front-end — tests unitaires | 62 / 75 | 82.7 % | atteint |
+| Front-end — bout en bout | 36 / 63 | 57.1 % | non atteint |
+
+Lecture des deux lignes sous l'objectif :
+
+- **Back-end, tests unitaires seuls** : la configuration de sécurité et l'accès à la base ne
+  se vérifient réellement qu'avec le contexte Spring et PostgreSQL ; ils sont couverts par les
+  tests d'intégration (88 % en cumulé).
+- **Front-end, bout en bout** : les scénarios tournent dans un navigateur, donc le code propre
+  aux apps natives (lien profond, stockage chiffré) n'y est pas exécuté ; il est couvert par
+  les tests unitaires.
+
+Back-end, tests unitaires et d'intégration cumulés :
+
+![Rapport JaCoCo du back-end](docs/testing/couverture-backend.png)
+
+Front-end, tests unitaires :
+
+![Rapport de couverture des tests unitaires du front-end](docs/testing/couverture-frontend-unitaires.png)
+
+Bout en bout, côté front-end puis côté back-end :
+
+![Rapport de couverture du front-end pendant les scénarios](docs/testing/couverture-frontend-e2e.png)
+
+![Rapport JaCoCo du back-end pendant les scénarios](docs/testing/couverture-backend-e2e.png)
