@@ -87,7 +87,7 @@
   <rect x="592" y="40" width="144" height="48" rx="6" fill="#fff8f3"/>
   <rect x="592" y="40" width="144" height="48" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
   <text x="664" y="62" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">Stockage S3</text>
-  <text x="664" y="77" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MinIO / AWS S3</text>
+  <text x="664" y="77" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">RustFS / AWS S3</text>
   <rect x="776" y="40" width="144" height="48" rx="6" fill="#fff8f3"/>
   <rect x="776" y="40" width="144" height="48" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
   <text x="848" y="62" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">PostgreSQL</text>

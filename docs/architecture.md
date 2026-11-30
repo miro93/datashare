@@ -38,7 +38,7 @@ Les sources éditables des schémas sont les fichiers HTML du dossier [`diagrams
 | Antivirus | ClamAV (clamd) | Analyse de chaque fichier avant stockage |
 | Base applicative | PostgreSQL | Métadonnées des fichiers, tags, profils |
 | Base Keycloak | PostgreSQL dédié | Comptes et sessions Keycloak |
-| Stockage | S3 (MinIO en dev, AWS S3 en prod) | Contenu des fichiers et avatars, chiffré au repos (SSE) |
+| Stockage | S3 (RustFS en dev, AWS S3 en prod) | Contenu des fichiers et avatars, chiffré au repos (SSE) |
 
 L'ensemble est décrit dans un Docker Compose pour le développement et la démonstration.
 
@@ -54,9 +54,21 @@ L'ensemble est décrit dans un Docker Compose pour le développement et la démo
   vérification du type réel du contenu, puis analyse ClamAV. Un fichier infecté est rejeté
   sans trace ; si ClamAV est indisponible, l'upload est refusé.
 - **Liens de téléchargement** : jeton aléatoire de 128 bits, non prédictible.
-- **Limitation par IP** : appliquée dans l'API sur la consultation des liens, la saisie des
-  mots de passe de fichiers et les uploads anonymes. Les compteurs sont en mémoire, donc
-  valables pour une seule instance de l'API.
+- **Limitation par IP, à deux niveaux** : Traefik applique une limite anti-flood globale ;
+  l'API applique une limite par adresse IP (Bucket4j), à laquelle s'ajouteront des règles
+  fines sur la consultation des liens, la saisie des mots de passe de fichiers et les
+  uploads anonymes. Les compteurs de l'API sont en mémoire, donc valables pour une seule
+  instance.
+- **API fermée par défaut** : toute requête sans JWT valide (signature, expiration, émetteur,
+  audience `datashare-api`) est refusée, sauf les endpoints publics listés explicitement.
+  CORS limité aux origines du front et des apps, en-têtes de sécurité stricts, erreurs sans
+  détail interne.
+- **Comptes** : mot de passe de 8 caractères minimum avec majuscule, minuscule, chiffre et
+  caractère spécial, différent de l'email et absent de la liste des 100 000 mots de passe les
+  plus compromis (NCSC) ; blocage temporaire après 5 échecs de connexion ; jeton d'accès de
+  5 minutes avec rotation du jeton de renouvellement.
+- **Console d'administration Keycloak** : jamais routée par Traefik, accessible uniquement
+  depuis la machine qui héberge Keycloak.
 - **Mots de passe** : ceux des comptes sont hashés par Keycloak ; ceux des fichiers sont
   hashés par l'API et jamais restitués.
 - **Chiffrement au repos** : chiffrement côté serveur activé sur le bucket S3.

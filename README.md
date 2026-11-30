@@ -69,3 +69,17 @@ cd frontend && bun run build && bunx cap sync
 bunx cap open android      # Android Studio
 bunx cap open ios          # Xcode
 ```
+
+## Sécurité du socle
+
+- **API** : fermée par défaut, JWT Keycloak obligatoire (signature, émetteur, audience), CORS
+  restreint, en-têtes de sécurité, limite de requêtes par adresse IP (`backend/.../security`).
+- **Keycloak** : realm `datashare` importé depuis `infra/keycloak/datashare-realm.json`
+  (politique de mot de passe, anti-force brute, PKCE obligatoire, sessions).
+  `infra/keycloak/password-blacklist.txt` est la liste des 100 000 mots de passe les plus
+  compromis publiée par le NCSC britannique, reprise du projet SecLists (licence MIT).
+- **ClamAV** : limites d'analyse portées à 1 Go dans `infra/clamav/clamd.conf`.
+- **Traefik** : HTTPS forcé, HSTS, limite anti-flood, aucun accès au socket Docker.
+- **Dépôt** : Dependabot, CodeQL, détection de secrets avec blocage des push.
+
+Le détail est dans [docs/architecture.md](docs/architecture.md), section « Sécurisation des échanges ».
