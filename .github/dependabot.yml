@@ -14,6 +14,13 @@ updates:
     # Attendre 7 jours avant de proposer une version qui vient d'être publiée.
     cooldown:
       default-days: 7
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    # Attendre 7 jours avant de proposer une version qui vient d'être publiée.
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: /
     schedule:
