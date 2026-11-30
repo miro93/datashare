@@ -2,8 +2,11 @@ package io.github.miro93.datashare.security;
 
 import org.junit.jupiter.api.Test;
 
+import io.github.miro93.datashare.TestcontainersConfiguration;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -12,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = "datashare.rate-limit.requests-per-minute=3")
 @AutoConfigureMockMvc
 class RateLimitFilterTests {
