@@ -30,6 +30,8 @@ class SecurityConfig {
 			.oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			// Pas de cookie ni de session : l'API n'accepte que des jetons Bearer, donc pas de CSRF possible.
+			// À RÉACTIVER le jour où un cookie d'authentification ou de session est introduit
+			// (alerte CodeQL java/spring-disabled-csrf-protection laissée ouverte pour s'en souvenir).
 			.csrf(AbstractHttpConfigurer::disable)
 			.cors(Customizer.withDefaults())
 			.headers(headers -> headers
