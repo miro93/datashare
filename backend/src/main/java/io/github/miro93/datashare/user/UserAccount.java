@@ -9,9 +9,10 @@ import org.springframework.data.relational.core.mapping.Table;
 
 /**
  * Utilisateur de DataShare (entité UTILISATEUR du MCD). L'email, le nom et le mot de passe
- * sont gérés par Keycloak : seul l'identifiant Keycloak fait le lien.
+ * sont gérés par Keycloak : {@code keycloakId} fait le lien avec le compte, {@code id} est
+ * la clé interne générée par la base.
  */
 @Table("utilisateur")
-record UserAccount(@Id @Column("id_utilisateur") UUID id, @Column("cle_avatar") String avatarKey,
-		@Column("date_creation") Instant createdAt) {
+record UserAccount(@Id @Column("id_utilisateur") Long id, @Column("id_keycloak") UUID keycloakId,
+		@Column("cle_avatar") String avatarKey, @Column("date_creation") Instant createdAt) {
 }

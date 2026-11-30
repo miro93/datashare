@@ -20,8 +20,12 @@ mot de passe) sont gérés par Keycloak dans sa propre base et n'apparaissent pa
 
 ## 3. Règles de gestion portées par le modèle
 
-- **Jeton unique** : `jeton` est unique et sert d'identifiant public dans le lien de
-  téléchargement ; `id_fichier` reste interne.
+- **Identifiants** : chaque entité a un identifiant numérique généré par la base
+  (`BIGINT GENERATED ALWAYS AS IDENTITY`, la syntaxe standard SQL). Ces identifiants restent
+  internes et ne sont jamais exposés par l'API.
+- **Lien avec Keycloak** : `id_keycloak` est unique et relie l'utilisateur à son compte.
+- **Jeton unique** : `jeton` est unique et sert de seul identifiant public d'un fichier, dans
+  le lien de téléchargement comme dans l'API.
 - **Dépôt anonyme** : un fichier sans propriétaire n'a pas de tags (les tags sont réservés
   aux utilisateurs connectés).
 - **Tags** : le libellé est unique pour un même utilisateur, et un fichier ne porte pas deux

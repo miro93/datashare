@@ -21,10 +21,10 @@ class ProfileController {
 	/** L'identité vient du JWT validé (jamais d'un paramètre de la requête). */
 	@GetMapping
 	Profile me(@AuthenticationPrincipal Jwt jwt) {
-		UUID id = UUID.fromString(jwt.getSubject());
-		this.users.createIfAbsent(id);
-		UserAccount user = this.users.findById(id).orElseThrow();
-		return new Profile(id, jwt.getClaimAsString("email"), jwt.getClaimAsString("given_name"),
+		UUID keycloakId = UUID.fromString(jwt.getSubject());
+		this.users.createIfAbsent(keycloakId);
+		UserAccount user = this.users.findByKeycloakId(keycloakId).orElseThrow();
+		return new Profile(keycloakId, jwt.getClaimAsString("email"), jwt.getClaimAsString("given_name"),
 				jwt.getClaimAsString("family_name"), user.avatarKey() != null);
 	}
 

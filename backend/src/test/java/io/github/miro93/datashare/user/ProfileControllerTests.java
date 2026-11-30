@@ -47,7 +47,7 @@ class ProfileControllerTests {
 				.andExpect(jsonPath("$.hasAvatar").value(false))
 				.andExpect(jsonPath("$.firstName").doesNotExist());
 		}
-		assertThat(this.jdbc.sql("SELECT count(*) FROM utilisateur WHERE id_utilisateur = ?")
+		assertThat(this.jdbc.sql("SELECT count(*) FROM utilisateur WHERE id_keycloak = ?")
 			.param(id)
 			.query(Long.class)
 			.single()).isEqualTo(1);

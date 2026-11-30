@@ -122,7 +122,7 @@ paths:
         '401':
           $ref: '#/components/responses/InvalidJwt'
 
-  /files/{fileId}:
+  /files/{token}:
     delete:
       tags: [Fichiers]
       operationId: deleteFile
@@ -134,12 +134,7 @@ paths:
       security:
         - keycloak: []
       parameters:
-        - name: fileId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: '#/components/parameters/DownloadToken'
       responses:
         '204':
           description: Fichier supprimé
@@ -392,7 +387,9 @@ components:
       name: token
       in: path
       required: true
-      description: Jeton aléatoire de 128 bits présent dans le lien de téléchargement
+      description: |
+        Jeton aléatoire de 128 bits présent dans le lien de téléchargement. C'est le seul
+        identifiant public d'un fichier : la clé numérique de la base n'est jamais exposée.
       schema:
         type: string
         pattern: '^[A-Za-z0-9_-]{22}$'
@@ -469,11 +466,8 @@ components:
 
     FileCreated:
       type: object
-      required: [id, token, downloadUrl, name, size, expiresAt]
+      required: [token, downloadUrl, name, size, expiresAt]
       properties:
-        id:
-          type: string
-          format: uuid
         token:
           type: string
           examples: [Xk3f9aQ2LmZp7RtVw0YbNg]
@@ -495,11 +489,12 @@ components:
 
     FileSummary:
       type: object
-      required: [id, name, size, uploadedAt, expiresAt, status, passwordProtected, tags]
+      required: [token, name, size, uploadedAt, expiresAt, status, passwordProtected, tags]
       properties:
-        id:
+        token:
           type: string
-          format: uuid
+          description: Identifiant public du fichier, à utiliser pour le supprimer
+          examples: [Xk3f9aQ2LmZp7RtVw0YbNg]
         name:
           type: string
         size:
