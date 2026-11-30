@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "datashare.rate-limit.requests-per-minute=3")
@@ -29,7 +30,9 @@ class RateLimitFilterTests {
 		this.mvc.perform(get("/api/v1/files").with(request -> {
 			request.setRemoteAddr("203.0.113.7");
 			return request;
-		})).andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+		})).andExpect(status().isTooManyRequests())
+			.andExpect(header().exists("Retry-After"))
+			.andExpect(jsonPath("$.detail").value("Trop de requêtes depuis cette adresse IP"));
 
 		// Une autre adresse IP garde son propre quota.
 		this.mvc.perform(get("/api/v1/files").with(request -> {

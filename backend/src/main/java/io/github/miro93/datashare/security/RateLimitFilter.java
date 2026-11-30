@@ -1,6 +1,7 @@
 package io.github.miro93.datashare.security;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 import com.github.benmanes.caffeine.cache.Cache;
@@ -13,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -28,11 +30,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
+@ImportRuntimeHints(CaffeineRuntimeHints.class)
 class RateLimitFilter extends OncePerRequestFilter {
 
 	// ponytail: compteurs en mémoire, valables pour une seule instance de l'API ;
 	// passer à un stockage partagé (Bucket4j + Redis ou PostgreSQL) si l'API est répliquée.
 	// La taille est bornée pour qu'un flot d'adresses IP ne puisse pas épuiser la mémoire.
+	// Toute nouvelle forme de cache Caffeine doit être déclarée dans CaffeineRuntimeHints.
 	private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
 		.maximumSize(100_000)
 		.expireAfterAccess(Duration.ofMinutes(10))
@@ -53,7 +57,7 @@ class RateLimitFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		// getRemoteAddr() est l'adresse du client réel : Tomcat ne lit X-Forwarded-For que si la
-		// requête vient d'un proxy interne de confiance (server.forward-headers-strategy=native).
+		// requête vient d'un proxy de confiance (server.tomcat.remoteip.internal-proxies).
 		Bucket bucket = this.buckets.get(request.getRemoteAddr(), ip -> newBucket());
 		ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
 		if (probe.isConsumed()) {
@@ -64,6 +68,7 @@ class RateLimitFilter extends OncePerRequestFilter {
 		response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
 		response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(retryAfterSeconds));
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+		response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 		response.getWriter().write("""
 				{"title":"Too Many Requests","status":429,"detail":"Trop de requêtes depuis cette adresse IP"}""");
 	}
