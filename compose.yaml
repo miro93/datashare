@@ -1,6 +1,6 @@
 # Environnement de développement DataShare.
-# Seul Traefik est exposé publiquement (80/443). Les ports de PostgreSQL, RustFS et ClamAV
-# ne sont publiés que sur 127.0.0.1, pour l'API lancée sur la machine de développement.
+# Tous les ports sont publiés sur 127.0.0.1 uniquement. Pour tester depuis un appareil du
+# réseau local, définir BIND_ADDRESS=0.0.0.0 dans .env : seul Traefik (80/443) est alors ouvert.
 name: datashare
 
 services:
@@ -15,8 +15,8 @@ services:
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.tls=true
     ports:
-      - "80:80"
-      - "443:443"
+      - "${BIND_ADDRESS:-127.0.0.1}:80:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:443:443"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./infra/traefik/dynamic.yaml:/etc/traefik/dynamic.yaml:ro
@@ -65,12 +65,16 @@ services:
       KC_PROXY_HEADERS: xforwarded
     volumes:
       - ./infra/keycloak/datashare-realm.json:/opt/keycloak/data/import/datashare-realm.json:ro
+    ports:
+      - "127.0.0.1:8081:8080"
     depends_on:
       keycloak-db:
         condition: service_healthy
     labels:
       - traefik.enable=true
-      - traefik.http.routers.keycloak.rule=PathPrefix(`/auth`)
+      # Seuls les endpoints du realm et les ressources statiques passent par Traefik :
+      # la console d'administration n'est joignable que sur 127.0.0.1:8081.
+      - traefik.http.routers.keycloak.rule=PathPrefix(`/auth/realms/datashare`) || PathPrefix(`/auth/resources`)
       - traefik.http.routers.keycloak.entrypoints=websecure
       - traefik.http.services.keycloak.loadbalancer.server.port=8080
 

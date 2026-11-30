@@ -29,7 +29,8 @@ docker compose up -d
 | Service | Adresse |
 |---|---|
 | Application (via Traefik) | https://localhost |
-| Keycloak, realm `datashare` | https://localhost/auth |
+| Keycloak, realm `datashare` | https://localhost/auth/realms/datashare |
+| Console d'administration Keycloak | http://localhost:8081/auth/admin (machine locale uniquement) |
 | PostgreSQL | `localhost:5432` |
 | Stockage S3 (RustFS) | `localhost:9000` |
 | ClamAV | `localhost:3310` |
