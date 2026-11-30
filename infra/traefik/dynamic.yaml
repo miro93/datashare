@@ -1,0 +1,22 @@
+# Routage vers les applications lancées sur la machine de développement :
+# /api -> API Spring Boot (8080), / -> serveur Vite du front (5173).
+http:
+  routers:
+    api:
+      rule: PathPrefix(`/api`)
+      entryPoints: [websecure]
+      service: api
+    frontend:
+      rule: PathPrefix(`/`)
+      entryPoints: [websecure]
+      service: frontend
+      priority: 1
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:8080
+    frontend:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:5173
