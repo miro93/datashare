@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 528" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-reseau-interne-title architecture-reseau-interne-desc" id="architecture-reseau-interne-root">
+        <title id="architecture-reseau-interne-title">Réseau interne et stockages</title>
+        <desc id="architecture-reseau-interne-desc">Derrière Traefik, l'API fait analyser chaque fichier par ClamAV puis écrit dans PostgreSQL et dans le stockage S3 chiffré, tandis que Keycloak utilise sa propre base PostgreSQL.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #architecture-reseau-interne-root { --color-paper:   #fff8f3;
+      --color-ink:     #1e1e1e;
+      --color-muted:   #5f5148;
+      --color-accent:  #b8402e;
+      --font-sans:     'DM Sans', 'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #architecture-reseau-interne-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #architecture-reseau-interne-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#architecture-reseau-interne-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="architecture-reseau-interne-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5f5148"/></marker>
+          <marker id="architecture-reseau-interne-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#b8402e"/></marker>
+          <marker id="architecture-reseau-interne-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#fff8f3"/>
+
+  <rect x="288" y="32" width="640" height="416" rx="8" fill="#b8402e" stroke="rgba(184,64,46,0.55)" stroke-width="0.8" stroke-dasharray="4,4" fill-opacity="0.03"/>
+  <rect x="300" y="36" width="88" height="12" rx="2" fill="#fff8f3"/>
+  <text x="344.0" y="45" fill="#6e5f55" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">RÉSEAU INTERNE</text>
+  <path d="M 208,276 H 252 Q 260,276 260,268 V 200 Q 260,192 268,192 H 312" fill="none" stroke="#5f5148" stroke-width="1.2" marker-end="url(#architecture-reseau-interne-arrow)"/>
+  <path d="M 208,300 H 252 Q 260,300 260,308 V 376 Q 260,384 268,384 H 312" fill="none" stroke="#5f5148" stroke-width="1.2" marker-end="url(#architecture-reseau-interne-arrow)"/>
+  <rect x="272.0" y="172" width="36" height="12" rx="2" fill="#fff8f3"/>
+  <text x="290" y="181" fill="#6e5f55" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">/API</text>
+  <rect x="270.0" y="364" width="40" height="12" rx="2" fill="#fff8f3"/>
+  <text x="290" y="373" fill="#6e5f55" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">/AUTH</text>
+  <path d="M 472,176 H 580 Q 588,176 588,168 V 104 Q 588,96 596,96 H 704" fill="none" stroke="#5f5148" stroke-width="1.2" marker-end="url(#architecture-reseau-interne-arrow)"/>
+  <line x1="472" y1="192" x2="704" y2="192" stroke="#5f5148" stroke-width="1.2" marker-end="url(#architecture-reseau-interne-arrow)"/>
+  <path d="M 472,208 H 580 Q 588,208 588,216 V 280 Q 588,288 596,288 H 704" fill="none" stroke="#5f5148" stroke-width="1.2" marker-end="url(#architecture-reseau-interne-arrow)"/>
+  <rect x="622.0" y="76" width="56" height="12" rx="2" fill="#fff8f3"/>
+  <text x="650" y="85" fill="#6e5f55" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TCP 3310</text>
+  <rect x="632.0" y="172" width="36" height="12" rx="2" fill="#fff8f3"/>
+  <text x="650" y="181" fill="#6e5f55" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JDBC</text>
+  <rect x="626.0" y="268" width="48" height="12" rx="2" fill="#fff8f3"/>
+  <text x="650" y="277" fill="#6e5f55" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">API S3</text>
+  <line x1="472" y1="384" x2="704" y2="384" stroke="#5f5148" stroke-width="1.2" marker-end="url(#architecture-reseau-interne-arrow)"/>
+  <rect x="570.0" y="364" width="36" height="12" rx="2" fill="#fff8f3"/>
+  <text x="588" y="373" fill="#6e5f55" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JDBC</text>
+  <line x1="392" y1="224" x2="392" y2="352" stroke="#5f5148" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#architecture-reseau-interne-arrow)"/>
+  <rect x="400" y="282" width="36" height="12" rx="2" fill="#fff8f3"/>
+  <text x="418.0" y="291" fill="#6e5f55" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JWKS</text>
+  <rect x="48" y="256" width="160" height="64" rx="6" fill="#fff8f3"/>
+  <rect x="48" y="256" width="160" height="64" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <rect x="56" y="262" width="36" height="12" rx="2" fill="none" stroke="#6e5f55" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="74.0" y="271" fill="#6e5f55" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PROXY</text>
+  <text x="128.0" y="292.0" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">Traefik</text>
+  <text x="128.0" y="308.0" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">seul service exposé</text>
+  <rect x="312" y="160" width="160" height="64" rx="6" fill="#fff8f3"/>
+  <rect x="312" y="160" width="160" height="64" rx="6" fill="#b8402e" stroke="#b8402e" stroke-width="1" fill-opacity="0.08"/>
+  <rect x="320" y="166" width="28" height="12" rx="2" fill="none" stroke="#b8402e" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="334.0" y="175" fill="#b8402e" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+  <text x="392.0" y="196.0" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">API REST</text>
+  <text x="392.0" y="212.0" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Spring Boot · natif</text>
+  <rect x="312" y="352" width="160" height="64" rx="6" fill="#fff8f3"/>
+  <rect x="312" y="352" width="160" height="64" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <rect x="320" y="358" width="32" height="12" rx="2" fill="none" stroke="#6e5f55" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="336.0" y="367" fill="#6e5f55" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">AUTH</text>
+  <text x="392.0" y="388.0" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">Keycloak</text>
+  <text x="392.0" y="404.0" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OIDC · comptes · JWT</text>
+  <rect x="704" y="64" width="184" height="64" rx="6" fill="#fff8f3"/>
+  <rect x="704" y="64" width="184" height="64" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <rect x="712" y="70" width="32" height="12" rx="2" fill="none" stroke="#6e5f55" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="728.0" y="79" fill="#6e5f55" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SCAN</text>
+  <text x="796.0" y="100.0" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">ClamAV</text>
+  <text x="796.0" y="116.0" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">analyse avant stockage</text>
+  <rect x="704" y="160" width="184" height="64" rx="6" fill="#fff8f3"/>
+  <rect x="704" y="160" width="184" height="64" rx="6" fill="#1e1e1e" stroke="#5f5148" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="712" y="166" width="28" height="12" rx="2" fill="none" stroke="#6e5f55" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="726.0" y="175" fill="#6e5f55" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SQL</text>
+  <text x="796.0" y="196.0" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">PostgreSQL datashare</text>
+  <text x="796.0" y="212.0" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">fichiers · tags · profils</text>
+  <rect x="704" y="256" width="184" height="64" rx="6" fill="#fff8f3"/>
+  <rect x="704" y="256" width="184" height="64" rx="6" fill="#1e1e1e" stroke="#5f5148" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="712" y="262" width="20" height="12" rx="2" fill="none" stroke="#6e5f55" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="722.0" y="271" fill="#6e5f55" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">S3</text>
+  <text x="796.0" y="292.0" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">Stockage objet chiffré</text>
+  <text x="796.0" y="308.0" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MinIO dev · AWS S3 prod</text>
+  <rect x="704" y="352" width="184" height="64" rx="6" fill="#fff8f3"/>
+  <rect x="704" y="352" width="184" height="64" rx="6" fill="#1e1e1e" stroke="#5f5148" stroke-width="1" fill-opacity="0.05"/>
+  <rect x="712" y="358" width="28" height="12" rx="2" fill="none" stroke="#6e5f55" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="726.0" y="367" fill="#6e5f55" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SQL</text>
+  <text x="796.0" y="388.0" fill="#1e1e1e" font-size="12" font-weight="600" font-family="'DM Sans', 'Geist', system-ui, sans-serif" text-anchor="middle">PostgreSQL keycloak</text>
+  <text x="796.0" y="404.0" fill="#5f5148" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">comptes · sessions</text>
+  <line x1="32" y1="480" x2="928" y2="480" stroke="rgba(30,30,30,0.1)" stroke-width="0.8"/>
+  <text x="32" y="500" fill="#5f5148" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LÉGENDE</text>
+  <rect x="112" y="490" width="16" height="12" rx="2" fill="#b8402e" stroke="#b8402e" stroke-width="1" fill-opacity="0.08"/>
+  <text x="136" y="499" fill="#5f5148" font-size="9" font-family="'DM Sans', 'Geist', system-ui, sans-serif">Composant central</text>
+  <rect x="248" y="490" width="16" height="12" rx="2" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="272" y="499" fill="#5f5148" font-size="9" font-family="'DM Sans', 'Geist', system-ui, sans-serif">Service</text>
+  <rect x="332" y="490" width="16" height="12" rx="2" fill="#1e1e1e" stroke="#5f5148" stroke-width="1" fill-opacity="0.05"/>
+  <text x="356" y="499" fill="#5f5148" font-size="9" font-family="'DM Sans', 'Geist', system-ui, sans-serif">Stockage</text>
+  <line x1="424" y1="496" x2="440" y2="496" stroke="#5f5148" stroke-width="1.4"/>
+  <text x="448" y="499" fill="#5f5148" font-size="9" font-family="'DM Sans', 'Geist', system-ui, sans-serif">Flux interne</text>
+  <line x1="536" y1="496" x2="552" y2="496" stroke="#5f5148" stroke-width="1.4" stroke-dasharray="5,4"/>
+  <text x="560" y="499" fill="#5f5148" font-size="9" font-family="'DM Sans', 'Geist', system-ui, sans-serif">Appel ponctuel</text>
+      </svg>

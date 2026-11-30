@@ -1,0 +1,614 @@
+openapi: 3.1.0
+info:
+  title: DataShare API
+  version: 1.0.0
+  description: |
+    Contrat d'interface entre les clients DataShare (web et apps mobiles Vue + Ionic)
+    et l'API Spring Boot.
+
+    **Authentification.** L'inscription et la connexion ne sont pas des endpoints de cette
+    API : elles passent par Keycloak (OpenID Connect, flux « authorization code » avec PKCE).
+    Le client envoie ensuite le JWT obtenu dans l'en-tête `Authorization: Bearer <jeton>`.
+
+    **Erreurs.** Toutes les erreurs suivent le format `application/problem+json` (RFC 9457).
+
+    **Limitation par IP.** Les endpoints publics sont limités par adresse IP ; un dépassement
+    renvoie `429` avec l'en-tête `Retry-After`.
+servers:
+  - url: https://datashare.fr/api/v1
+    description: Production
+  - url: https://localhost/api/v1
+    description: Développement (Docker Compose, derrière Traefik)
+tags:
+  - name: Fichiers
+    description: Dépôt, historique et suppression des fichiers
+  - name: Téléchargement
+    description: Consultation et téléchargement d'un fichier par son lien
+  - name: Tags
+    description: Tags de l'utilisateur connecté
+  - name: Profil
+    description: Profil et avatar de l'utilisateur connecté
+
+paths:
+  /files:
+    post:
+      tags: [Fichiers]
+      operationId: uploadFile
+      summary: Déposer un fichier
+      description: |
+        Dépose un fichier et renvoie son lien de téléchargement (US01, US07, US08, US09, US10).
+
+        Accessible avec ou sans JWT. Sans JWT, le dépôt est anonyme : le fichier n'a pas de
+        propriétaire, n'apparaît dans aucun historique et le champ `tags` est refusé.
+
+        Contrôles effectués dans l'ordre : taille, extension (liste noire), type réel du
+        contenu, analyse antivirus ClamAV. Le fichier n'est stocké que s'il les passe tous.
+      security:
+        - {}
+        - keycloak: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FileUploadRequest'
+      responses:
+        '201':
+          description: Fichier stocké, lien de téléchargement créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileCreated'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+        '413':
+          description: Le fichier dépasse 1 Go
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          description: Type de fichier interdit (extension en liste noire ou type réel exécutable)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Fichier rejeté par l'antivirus ; rien n'est conservé
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: Antivirus indisponible ; l'upload est refusé
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    get:
+      tags: [Fichiers]
+      operationId: listFiles
+      summary: Consulter son historique
+      description: Liste les fichiers déposés par l'utilisateur connecté (US05, US08).
+      security:
+        - keycloak: []
+      parameters:
+        - name: status
+          in: query
+          description: Filtre sur l'état du lien. Par défaut, seuls les fichiers non expirés sont renvoyés (US06).
+          schema:
+            type: string
+            enum: [all, active, expired]
+            default: active
+        - name: tag
+          in: query
+          description: Ne renvoie que les fichiers portant ce tag
+          schema:
+            type: string
+            maxLength: 30
+      responses:
+        '200':
+          description: Fichiers de l'utilisateur, du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileSummary'
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+
+  /files/{fileId}:
+    delete:
+      tags: [Fichiers]
+      operationId: deleteFile
+      summary: Supprimer un fichier
+      description: |
+        Supprime définitivement un fichier de l'utilisateur connecté : contenu dans le
+        stockage et métadonnées (US06). Fonctionne aussi pour un fichier expiré, dont il ne
+        reste que les métadonnées.
+      security:
+        - keycloak: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Fichier supprimé
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+        '404':
+          description: Fichier inconnu ou appartenant à un autre utilisateur
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /downloads/{token}:
+    get:
+      tags: [Téléchargement]
+      operationId: getDownloadInfo
+      summary: Consulter les métadonnées d'un lien
+      description: Renvoie les informations affichées avant le téléchargement (US02).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DownloadToken'
+      responses:
+        '200':
+          description: Lien valide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadInfo'
+        '404':
+          $ref: '#/components/responses/UnknownLink'
+        '410':
+          $ref: '#/components/responses/ExpiredLink'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /downloads/{token}/tickets:
+    post:
+      tags: [Téléchargement]
+      operationId: createDownloadTicket
+      summary: Obtenir un ticket de téléchargement
+      description: |
+        Vérifie le mot de passe si le fichier est protégé, puis délivre un ticket à usage
+        unique valable quelques minutes (US02, US09). Le nombre d'essais de mot de passe est
+        limité par adresse IP et par fichier.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DownloadToken'
+      requestBody:
+        description: Obligatoire uniquement si le fichier est protégé par mot de passe
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketRequest'
+      responses:
+        '201':
+          description: Ticket délivré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadTicket'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          description: Mot de passe incorrect
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/UnknownLink'
+        '410':
+          $ref: '#/components/responses/ExpiredLink'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /downloads/{token}/content:
+    get:
+      tags: [Téléchargement]
+      operationId: downloadContent
+      summary: Télécharger le fichier
+      description: Renvoie le contenu du fichier en flux, en échange d'un ticket valide (US02).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DownloadToken'
+        - name: ticket
+          in: query
+          required: true
+          description: Ticket obtenu par `POST /downloads/{token}/tickets`
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Contenu du fichier
+          headers:
+            Content-Disposition:
+              description: '`attachment` avec le nom d''origine du fichier'
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Ticket absent, invalide, expiré ou déjà utilisé
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/UnknownLink'
+        '410':
+          $ref: '#/components/responses/ExpiredLink'
+
+  /tags:
+    get:
+      tags: [Tags]
+      operationId: listTags
+      summary: Lister ses tags
+      description: Renvoie les libellés des tags de l'utilisateur connecté, par ordre alphabétique (US08).
+      security:
+        - keycloak: []
+      responses:
+        '200':
+          description: Tags de l'utilisateur
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagLabel'
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+
+  /me:
+    get:
+      tags: [Profil]
+      operationId: getProfile
+      summary: Consulter son profil
+      description: |
+        Renvoie le profil affiché dans l'en-tête. L'email, le prénom et le nom viennent du
+        JWT Keycloak ; seul l'avatar est géré par cette API.
+      security:
+        - keycloak: []
+      responses:
+        '200':
+          description: Profil de l'utilisateur connecté
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+
+  /me/avatar:
+    get:
+      tags: [Profil]
+      operationId: getAvatar
+      summary: Récupérer son avatar
+      security:
+        - keycloak: []
+      responses:
+        '200':
+          description: Image de l'avatar
+          content:
+            image/png: {}
+            image/jpeg: {}
+            image/webp: {}
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+        '404':
+          description: Aucun avatar défini
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    put:
+      tags: [Profil]
+      operationId: updateAvatar
+      summary: Définir ou remplacer son avatar
+      description: L'image est contrôlée (type réel) et analysée par l'antivirus comme tout fichier.
+      security:
+        - keycloak: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Image PNG, JPEG ou WebP, 2 Mo maximum
+      responses:
+        '204':
+          description: Avatar enregistré
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+        '413':
+          description: L'image dépasse 2 Mo
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          description: Le fichier n'est pas une image PNG, JPEG ou WebP
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Image rejetée par l'antivirus
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Antivirus indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Profil]
+      operationId: deleteAvatar
+      summary: Retirer son avatar
+      security:
+        - keycloak: []
+      responses:
+        '204':
+          description: Avatar supprimé (ou déjà absent)
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+
+components:
+  securitySchemes:
+    keycloak:
+      type: openIdConnect
+      description: JWT émis par Keycloak (realm `datashare`), flux authorization code avec PKCE
+      openIdConnectUrl: https://datashare.fr/auth/realms/datashare/.well-known/openid-configuration
+
+  parameters:
+    DownloadToken:
+      name: token
+      in: path
+      required: true
+      description: Jeton aléatoire de 128 bits présent dans le lien de téléchargement
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{22}$'
+        examples: [Xk3f9aQ2LmZp7RtVw0YbNg]
+
+  responses:
+    ValidationError:
+      description: Données invalides ; le détail liste les champs en erreur
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidJwt:
+      description: JWT absent, invalide ou expiré
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnknownLink:
+      description: Lien inconnu
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ExpiredLink:
+      description: Lien expiré ; le fichier n'est plus disponible
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Trop de requêtes depuis cette adresse IP
+      headers:
+        Retry-After:
+          description: Nombre de secondes à attendre avant de réessayer
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    TagLabel:
+      type: string
+      minLength: 1
+      maxLength: 30
+      examples: [factures]
+
+    FileUploadRequest:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Fichier à déposer, 1 Go maximum
+        password:
+          type: string
+          minLength: 6
+          description: Mot de passe exigé au téléchargement ; stocké sous forme hashée
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 7
+          default: 7
+          description: Durée de validité du lien, en jours
+        tags:
+          type: array
+          uniqueItems: true
+          description: Tags du fichier ; réservé aux utilisateurs connectés
+          items:
+            $ref: '#/components/schemas/TagLabel'
+
+    FileCreated:
+      type: object
+      required: [id, token, downloadUrl, name, size, expiresAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+          examples: [Xk3f9aQ2LmZp7RtVw0YbNg]
+        downloadUrl:
+          type: string
+          format: uri
+          description: Lien à partager
+          examples: ['https://datashare.fr/Xk3f9aQ2LmZp7RtVw0YbNg']
+        name:
+          type: string
+          examples: [IMG_9210.jpg]
+        size:
+          type: integer
+          format: int64
+          description: Taille en octets
+        expiresAt:
+          type: string
+          format: date-time
+
+    FileSummary:
+      type: object
+      required: [id, name, size, uploadedAt, expiresAt, status, passwordProtected, tags]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+          description: Taille en octets
+        uploadedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [active, expired]
+          description: État du lien
+        passwordProtected:
+          type: boolean
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagLabel'
+        downloadUrl:
+          type: string
+          format: uri
+          description: Présent uniquement tant que le lien est actif
+
+    DownloadInfo:
+      type: object
+      required: [name, mimeType, size, expiresAt, passwordProtected]
+      properties:
+        name:
+          type: string
+        mimeType:
+          type: string
+          examples: [image/jpeg]
+        size:
+          type: integer
+          format: int64
+          description: Taille en octets
+        expiresAt:
+          type: string
+          format: date-time
+        passwordProtected:
+          type: boolean
+          description: Si vrai, un mot de passe est exigé pour obtenir un ticket
+
+    TicketRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 6
+
+    DownloadTicket:
+      type: object
+      required: [ticket, expiresAt]
+      properties:
+        ticket:
+          type: string
+          description: Valeur opaque à usage unique
+        expiresAt:
+          type: string
+          format: date-time
+
+    Profile:
+      type: object
+      required: [id, email, hasAvatar]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identifiant Keycloak de l'utilisateur
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        hasAvatar:
+          type: boolean
+          description: Si vrai, l'image est disponible sur `GET /me/avatar`
+
+    Problem:
+      type: object
+      description: Erreur au format RFC 9457
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+          examples: [Fichier trop volumineux]
+        status:
+          type: integer
+          examples: [413]
+        detail:
+          type: string
+          examples: [La taille des fichiers est limitée à 1 Go]
+        errors:
+          type: array
+          description: Champs invalides, pour les erreurs de validation
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
