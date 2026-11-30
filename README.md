@@ -19,6 +19,16 @@ et obtient un lien de téléchargement temporaire.
 - Un JDK 25 (Gradle le télécharge s'il n'en trouve pas) ; GraalVM 25 pour la compilation native
 - Bun 1.4
 
+## Messages de commit
+
+Les commits suivent [Conventional Commits](https://www.conventionalcommits.org). Un hook Git
+(husky + commitlint) refuse les messages non conformes, et la CI vérifie tous les commits de
+chaque pull request. À faire une fois après le clonage :
+
+```bash
+bun install        # à la racine du dépôt : installe et active le hook
+```
+
 ## Démarrer l'environnement
 
 ```bash
@@ -55,6 +65,9 @@ cd frontend && bun install && bun run dev
 cd backend && ./gradlew build                                  # compilation et tests (Docker requis : Testcontainers)
 cd frontend && bun run lint && bun run test:unit && bun run build
 ```
+
+Le plan de tests complet, les rapports de couverture et leurs résultats sont dans
+[TESTING.md](TESTING.md).
 
 Tests de bout en bout (inscription et connexion dans un vrai navigateur, à travers Traefik).
 L'environnement Docker et l'API doivent être démarrés :

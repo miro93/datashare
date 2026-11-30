@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { getAccessToken, initAuth, login, useAuth } from '@/auth/auth';
+import { getAccessToken, initAuth, login, logout, useAuth } from '@/auth/auth';
 
 const mocks = vi.hoisted(() => {
   const keycloak = {
@@ -16,11 +16,14 @@ const mocks = vi.hoisted(() => {
     refreshToken: undefined as string | undefined,
     idToken: undefined as string | undefined,
     onAuthSuccess: undefined as (() => void) | undefined,
+    onAuthLogout: undefined as (() => void) | undefined,
   };
   return {
     keycloak,
     native: { value: false },
     browserOpen: vi.fn(),
+    browserClose: vi.fn(async () => undefined),
+    addListener: vi.fn(),
     store: { load: vi.fn(), save: vi.fn(), clear: vi.fn() },
   };
 });
@@ -31,8 +34,8 @@ vi.mock('keycloak-js', () => ({
   },
 }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => mocks.native.value } }));
-vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn() } }));
-vi.mock('@capacitor/browser', () => ({ Browser: { open: mocks.browserOpen, close: vi.fn() } }));
+vi.mock('@capacitor/app', () => ({ App: { addListener: mocks.addListener } }));
+vi.mock('@capacitor/browser', () => ({ Browser: { open: mocks.browserOpen, close: mocks.browserClose } }));
 vi.mock('@/auth/tokenStore', () => ({ tokenStore: mocks.store }));
 
 const profile = { id: 'b2c7…', email: 'claire@example.org', hasAvatar: false };
@@ -116,5 +119,59 @@ describe('auth', () => {
     await initAuth();
     expect(mocks.keycloak.init).toHaveBeenCalledWith(expect.objectContaining({ token: 'a', refreshToken: 'r' }));
     expect(mocks.store.save).toHaveBeenCalledWith({ token: 'a2', refreshToken: 'r2', idToken: undefined });
+  });
+  test('sur le web, la déconnexion passe par Keycloak', async () => {
+    await logout();
+    expect(mocks.keycloak.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/` });
+  });
+
+  test("dans l'app native, la déconnexion efface les jetons et ferme la session Keycloak", async () => {
+    mocks.native.value = true;
+    mocks.keycloak.createLogoutUrl.mockReturnValue('https://auth.example/logout');
+    await logout();
+    expect(mocks.store.clear).toHaveBeenCalledOnce();
+    expect(mocks.keycloak.clearToken).toHaveBeenCalledOnce();
+    expect(mocks.browserOpen).toHaveBeenCalledWith({ url: 'https://auth.example/logout' });
+    expect(useAuth().state.authenticated).toBe(false);
+  });
+
+  test("dans l'app native, le retour par lien profond recharge l'app avec la réponse de Keycloak", async () => {
+    mocks.native.value = true;
+    mocks.store.load.mockResolvedValue(undefined);
+    mocks.keycloak.init.mockResolvedValue(false);
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...window.location, origin: window.location.origin, replace });
+    await initAuth();
+    const listener = mocks.addListener.mock.calls[0][1] as (event: { url: string }) => void;
+
+    listener({ url: 'https://autre-app.example/callback#code=volé' });
+    expect(replace).not.toHaveBeenCalled();
+
+    listener({ url: 'io.github.miro93.datashare://callback#state=abc&code=xyz' });
+    expect(mocks.browserClose).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledWith('/#state=abc&code=xyz');
+    vi.unstubAllGlobals();
+  });
+
+  test('une déconnexion signalée par Keycloak vide le profil', async () => {
+    mocks.keycloak.init.mockImplementation(async () => {
+      mocks.keycloak.authenticated = true;
+      mocks.keycloak.token = 'jeton-acces';
+      return true;
+    });
+    mocks.keycloak.updateToken.mockResolvedValue(false);
+    await initAuth();
+    expect(useAuth().state.profile).not.toBeNull();
+    mocks.keycloak.onAuthLogout?.();
+    await Promise.resolve();
+    expect(useAuth().state.authenticated).toBe(false);
+    expect(useAuth().state.profile).toBeNull();
+  });
+
+  test("si l'initialisation échoue, l'app s'affiche quand même en mode anonyme", async () => {
+    mocks.keycloak.init.mockRejectedValue(new Error('Keycloak injoignable'));
+    await initAuth();
+    expect(useAuth().state.ready).toBe(true);
+    expect(useAuth().state.authenticated).toBe(false);
   });
 });

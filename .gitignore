@@ -10,3 +10,6 @@ url_figma.txt
 
 # Secrets locaux
 .env
+
+# Dépendances des outils du dépôt
+node_modules/
