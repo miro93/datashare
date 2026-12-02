@@ -29,6 +29,9 @@ class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         // Dépôt ouvert aux anonymes ; un JWT présent mais invalide reste refusé (401).
                         .requestMatchers(HttpMethod.POST, "/api/v1/files").permitAll()
+                        // Téléchargement par lien : le jeton du lien tient lieu de droit d'accès.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/downloads/*", "/api/v1/downloads/*/content").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/downloads/*/tickets").permitAll()
                         .anyRequest().authenticated())
                 // JWT Keycloak : signature, expiration, émetteur et audience (voir application.properties).
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))

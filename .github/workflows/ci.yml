@@ -96,10 +96,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
-      - name: Démarrer Traefik, PostgreSQL et Keycloak
+      - name: Démarrer Traefik, PostgreSQL, Keycloak, le stockage S3 et ClamAV
         run: |
           cp .env.example .env
-          docker compose up -d traefik db keycloak-db keycloak
+          docker compose up -d traefik db keycloak-db keycloak storage storage-init clamav
       - name: Construire et démarrer l'API avec l'agent de couverture
         run: |
           (cd backend && ./gradlew bootJar)
@@ -110,8 +110,10 @@ jobs:
           nohup java "-javaagent:$AGENT=destfile=backend/build/jacoco/e2e.exec" \
             -jar "$(ls backend/build/libs/*.jar | grep -v plain)" > backend.log 2>&1 &
           echo $! > backend.pid
-      - name: Attendre Keycloak et l'API
+      - name: Attendre Keycloak, ClamAV et l'API
         run: |
+          # ClamAV télécharge ses signatures au premier démarrage : sans lui, tout dépôt est refusé (503).
+          timeout 420 bash -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" "$(docker compose ps -q clamav)")" = healthy ]; do sleep 5; done'
           timeout 240 bash -c 'until curl -skf https://localhost/auth/realms/datashare/.well-known/openid-configuration > /dev/null; do sleep 3; done'
           timeout 60 bash -c 'until curl -sf http://localhost:8080/actuator/health > /dev/null; do sleep 2; done'
       - name: Lancer les scénarios avec couverture du front
