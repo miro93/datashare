@@ -16,6 +16,9 @@ nommés par user story et vérifient leurs critères d'acceptation.
 
 | User story | Critère | Scénario |
 |---|---|---|
+| US02 | Les métadonnées sont visibles avant le téléchargement, puis le fichier est téléchargé | `un destinataire voit les métadonnées puis télécharge le fichier` |
+| US02 | Le mot de passe est exigé si le fichier est protégé | `un fichier protégé exige son mot de passe` |
+| US02 | Un lien invalide renvoie une erreur explicite | `un lien inconnu affiche une erreur explicite` |
 | US03 | Un visiteur crée un compte et arrive connecté | `un visiteur crée son compte et arrive connecté sur DataShare` |
 | US03 | Mot de passe conforme à la politique | `un mot de passe trop faible est refusé`, `un mot de passe très courant est refusé` |
 | US03 | Les deux saisies du mot de passe sont identiques | `deux mots de passe différents sont refusés` |
