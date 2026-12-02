@@ -7,6 +7,7 @@ import io.github.bucket4j.ConsumptionProbe;
 import io.github.miro93.datashare.config.CaffeineRuntimeHints;
 import io.github.miro93.datashare.exception.DownloadExceptions;
 import io.github.miro93.datashare.properties.AppDownloadProperties;
+import io.github.miro93.datashare.util.ClientAddress;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.stereotype.Component;
 
@@ -53,7 +54,8 @@ public class PasswordAttemptLimiter {
     }
 
     private Bucket bucket(String ip, String fileToken) {
-        return this.buckets.get(ip + "|" + fileToken, key -> Bucket.builder()
+        // En IPv6, la limite porte sur le préfixe /64 du client (voir ClientAddress).
+        return this.buckets.get(ClientAddress.rateLimitKey(ip) + "|" + fileToken, key -> Bucket.builder()
                 .addLimit(limit -> limit.capacity(this.maxFailures).refillIntervally(this.maxFailures, this.window))
                 .build());
     }

@@ -5,6 +5,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
 import io.github.miro93.datashare.config.CaffeineRuntimeHints;
+import io.github.miro93.datashare.util.ClientAddress;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -58,7 +59,8 @@ class RateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         // getRemoteAddr() est l'adresse du client réel : Tomcat ne lit X-Forwarded-For que si la
         // requête vient d'un proxy de confiance (server.tomcat.remoteip.internal-proxies).
-        Bucket bucket = this.buckets.get(request.getRemoteAddr(), ip -> newBucket());
+        // En IPv6, la limite porte sur le préfixe /64 du client (voir ClientAddress).
+        Bucket bucket = this.buckets.get(ClientAddress.rateLimitKey(request.getRemoteAddr()), ip -> newBucket());
         ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
         if (probe.isConsumed()) {
             chain.doFilter(request, response);

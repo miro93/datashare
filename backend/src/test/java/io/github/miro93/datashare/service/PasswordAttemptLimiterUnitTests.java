@@ -54,4 +54,13 @@ class PasswordAttemptLimiterUnitTests {
         assertThatCode(() -> this.limiter.beforeAttempt("203.0.113.7", OTHER_FILE)).doesNotThrowAnyException();
     }
 
+    @Test
+    void changingIpv6AddressInsideTheSameNetworkDoesNotGiveNewAttempts() {
+        fail("2001:db8:abcd:12::1", FILE, 3);
+
+        assertThatThrownBy(() -> this.limiter.beforeAttempt("2001:db8:abcd:12::2", FILE))
+                .isInstanceOf(DownloadExceptions.TooManyAttempts.class);
+        assertThatCode(() -> this.limiter.beforeAttempt("2001:db8:abcd:13::1", FILE)).doesNotThrowAnyException();
+    }
+
 }
