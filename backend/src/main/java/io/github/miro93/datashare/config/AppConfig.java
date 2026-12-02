@@ -1,5 +1,6 @@
 package io.github.miro93.datashare.config;
 
+import io.github.miro93.datashare.properties.AppDownloadProperties;
 import io.github.miro93.datashare.properties.AppUploadProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -8,7 +9,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(AppUploadProperties.class)
+@EnableConfigurationProperties({AppUploadProperties.class, AppDownloadProperties.class})
 public class AppConfig {
 
     /**

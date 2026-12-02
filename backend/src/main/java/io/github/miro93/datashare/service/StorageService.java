@@ -8,6 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
@@ -39,6 +40,15 @@ public class StorageService {
         }
 
         return key;
+    }
+
+    /**
+     * Ouvre le contenu d'un objet, lu au fil de l'eau ; l'appelant ferme le flux.
+     *
+     * @throws software.amazon.awssdk.services.s3.model.NoSuchKeyException si l'objet n'existe pas
+     */
+    public InputStream openFile(String key) {
+        return s3Client.getObject(GetObjectRequest.builder().bucket(s3Properties.bucket()).key(key).build());
     }
 
     public void deleteFile(String key) {

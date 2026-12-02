@@ -12,8 +12,10 @@ import org.springframework.aot.hint.TypeReference;
  */
 public class CaffeineRuntimeHints implements RuntimeHintsRegistrar {
 
-    // maximumSize + expireAfterAccess, clés et valeurs fortes : cache SSMSA, noeuds PSAMS.
-    private static final String[] CAFFEINE_CLASSES = {"SSMSA", "PSAMS"};
+    // Clés et valeurs fortes, maximumSize, et selon le cache :
+    // - expireAfterAccess (compteurs de limitation) : cache SSMSA, noeuds PSAMS ;
+    // - expireAfterWrite (tickets de téléchargement) : cache SSMSW, noeuds PSWMS.
+    private static final String[] CAFFEINE_CLASSES = {"SSMSA", "PSAMS", "SSMSW", "PSWMS"};
 
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
