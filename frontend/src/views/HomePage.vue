@@ -4,19 +4,17 @@
       <div class="ds-page">
         <AppHeader />
 
-        <main class="ds-main">
-          <h1 class="ds-title">Tu veux partager un fichier ?</h1>
-          <div class="ds-halo">
-            <!-- Le dépôt de fichier arrive avec l'US01 : le bouton est présent mais inactif. -->
-            <button
-              type="button"
-              class="ds-upload ds-focusable"
-              disabled
-              aria-label="Ajouter un fichier (bientôt disponible)"
-            >
-              <img :src="uploadCloud" alt="" width="48" height="48" />
-            </button>
-          </div>
+        <main class="ds-main" :class="{ 'ds-main--card': file }">
+          <UploadCard v-if="file" :file="file" @change="pickFile" />
+          <template v-else>
+            <h1 class="ds-title">Tu veux partager un fichier ?</h1>
+            <div class="ds-halo">
+              <button type="button" class="ds-upload ds-focusable" aria-label="Ajouter un fichier" @click="pickFile">
+                <img :src="uploadCloud" alt="" width="48" height="48" />
+              </button>
+            </div>
+          </template>
+          <input ref="picker" type="file" hidden data-testid="file-picker" @change="onPicked" />
         </main>
 
         <AppFooter />
@@ -27,10 +25,27 @@
 
 <script setup lang="ts">
 import { IonContent, IonPage } from '@ionic/vue';
+import { ref } from 'vue';
 
 import uploadCloud from '@/assets/upload-cloud.svg';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
+import UploadCard from '@/components/UploadCard.vue';
+
+const picker = ref<HTMLInputElement | null>(null);
+const file = ref<File | null>(null);
+
+function pickFile(): void {
+  picker.value?.click();
+}
+
+/** Une sélection annulée (liste vide) garde le fichier déjà choisi. */
+function onPicked(): void {
+  const chosen = picker.value?.files?.[0];
+  if (chosen) file.value = chosen;
+  // Vider l'input permet de rechoisir le même fichier après « Changer ».
+  if (picker.value) picker.value.value = '';
+}
 </script>
 
 <style scoped>
@@ -76,7 +91,15 @@ import AppHeader from '@/components/AppHeader.vue';
   background: var(--ds-night);
   border: 0;
   border-radius: 240px;
-  cursor: not-allowed;
+  cursor: pointer;
+}
+
+/* Mobile : la carte de dépôt est collée en bas de l'écran (maquettes iPhone). */
+@media (max-width: 767px) {
+  .ds-main--card {
+    justify-content: flex-end;
+    padding: 24px 0 0;
+  }
 }
 
 .ds-upload img {
