@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { reactive } from 'vue';
 
 import AppHeader from '@/components/AppHeader.vue';
+import { homeResets } from '@/navigation/homeReset';
 
 const state = reactive({ ready: true, authenticated: false, profile: null as { email: string } | null });
 const login = vi.fn();
 const logout = vi.fn();
 
 vi.mock('@/auth/auth', () => ({ useAuth: () => ({ state, login, logout }) }));
+const push = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 
 describe('AppHeader', () => {
   beforeEach(() => {
@@ -42,5 +45,18 @@ describe('AppHeader', () => {
   test("aucun bouton tant que l'état de connexion est inconnu", () => {
     state.ready = false;
     expect(mount(AppHeader).findAll('button')).toHaveLength(0);
+  });
+
+  test("le logo ramène à l'accueil vide", async () => {
+    const before = homeResets.value;
+    const wrapper = mount(AppHeader);
+
+    const logo = wrapper.get('a.ds-brand');
+    expect(logo.text()).toBe('DataShare');
+    expect(logo.attributes('href')).toBe('/');
+    await logo.trigger('click');
+
+    expect(push).toHaveBeenCalledWith('/');
+    expect(homeResets.value).toBe(before + 1);
   });
 });

@@ -1,7 +1,8 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { defineComponent, reactive } from 'vue';
+import { defineComponent, nextTick, reactive } from 'vue';
 
+import { requestHomeReset } from '@/navigation/homeReset';
 import HomePage from '@/views/HomePage.vue';
 
 vi.mock('@/auth/auth', () => ({
@@ -11,6 +12,8 @@ vi.mock('@/auth/auth', () => ({
     logout: vi.fn(),
   }),
 }));
+
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 /** La carte elle-même a ses propres tests : ici, on vérifie seulement quel fichier elle reçoit. */
 const UploadCardStub = defineComponent({
@@ -83,5 +86,16 @@ describe('HomePage', () => {
     await choose(wrapper, [other]);
 
     expect(wrapper.getComponent(UploadCardStub).props('file')).toBe(other);
+  });
+
+  test("le logo ramène à l'accueil vide", async () => {
+    const wrapper = mountPage();
+    await choose(wrapper, [report]);
+
+    requestHomeReset();
+    await nextTick();
+
+    expect(wrapper.text()).toContain('Tu veux partager un fichier ?');
+    expect(wrapper.findComponent(UploadCardStub).exists()).toBe(false);
   });
 });

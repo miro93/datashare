@@ -1,7 +1,7 @@
 <template>
   <header class="ds-header">
     <div class="ds-header__inner">
-      <p class="ds-brand">DataShare</p>
+      <a href="/" class="ds-brand ds-focusable" @click.prevent="goHome">DataShare</a>
       <nav v-if="state.ready" class="ds-header__actions" aria-label="Compte">
         <template v-if="state.authenticated">
           <span v-if="state.profile" class="ds-user" data-testid="user-email">{{ state.profile.email }}</span>
@@ -22,9 +22,19 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router';
+
 import { useAuth } from '@/auth/auth';
+import { requestHomeReset } from '@/navigation/homeReset';
 
 const { state, login, logout } = useAuth();
+const router = useRouter();
+
+/** Le logo ramène à l'accueil vide, y compris depuis l'accueil lui-même (après un dépôt). */
+function goHome(): void {
+  requestHomeReset();
+  void router.push('/');
+}
 </script>
 
 <style scoped>
@@ -46,6 +56,7 @@ const { state, login, logout } = useAuth();
   line-height: 40px;
   white-space: nowrap;
   color: var(--ds-black);
+  text-decoration: none;
 }
 
 .ds-header__actions {

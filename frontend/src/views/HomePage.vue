@@ -25,15 +25,21 @@
 
 <script setup lang="ts">
 import { IonContent, IonPage } from '@ionic/vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 import uploadCloud from '@/assets/upload-cloud.svg';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import UploadCard from '@/components/UploadCard.vue';
+import { homeResets } from '@/navigation/homeReset';
 
 const picker = ref<HTMLInputElement | null>(null);
 const file = ref<File | null>(null);
+
+// Le logo vide l'accueil : la carte disparaît, ce qui annule un envoi en cours.
+watch(homeResets, () => {
+  file.value = null;
+});
 
 function pickFile(): void {
   picker.value?.click();
