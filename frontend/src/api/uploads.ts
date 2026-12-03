@@ -1,4 +1,4 @@
-import { getAccessToken } from '@/auth/auth';
+import { getAccessToken, useAuth } from '@/auth/auth';
 import { config } from '@/config';
 
 /** Réponse d'un dépôt réussi (schéma FileCreated de docs/openapi.yaml). */
@@ -61,9 +61,15 @@ export function uploadFile(file: File, options: UploadOptions, onProgress: (perc
   let xhr: XMLHttpRequest | null = null;
   let cancelled = false;
 
+  // Lu avant toute attente : l'état de connexion au moment où l'utilisateur a cliqué.
+  const signedIn = useAuth().state.authenticated;
+
   const promise = (async () => {
     const token = await getAccessToken();
     if (cancelled) throw aborted();
+    // Session expirée entre-temps : on n'envoie pas en anonyme un fichier que l'utilisateur
+    // croit déposer sur son compte.
+    if (signedIn && !token) throw new UploadError('session-expired');
 
     const form = new FormData();
     form.append('file', file);

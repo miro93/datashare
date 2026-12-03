@@ -4,8 +4,8 @@ import { UploadError, uploadFile, type FileCreated } from '@/api/uploads';
 
 vi.mock('@/config', () => ({ config: { apiUrl: 'https://datashare.test/api/v1' } }));
 
-const auth = vi.hoisted(() => ({ getAccessToken: vi.fn() }));
-vi.mock('@/auth/auth', () => auth);
+const auth = vi.hoisted(() => ({ getAccessToken: vi.fn(), state: { authenticated: false } }));
+vi.mock('@/auth/auth', () => ({ getAccessToken: auth.getAccessToken, useAuth: () => ({ state: auth.state }) }));
 
 /** Faux XMLHttpRequest : garde la requête envoyée et laisse le test décider de la réponse. */
 class FakeXhr {
@@ -82,6 +82,7 @@ beforeEach(() => {
   FakeXhr.last = undefined as unknown as FakeXhr;
   vi.stubGlobal('XMLHttpRequest', FakeXhr);
   auth.getAccessToken.mockResolvedValue(undefined);
+  auth.state.authenticated = false;
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -104,6 +105,7 @@ describe('uploadFile', () => {
   });
 
   test("joint le JWT quand l'utilisateur est connecté", async () => {
+    auth.state.authenticated = true;
     auth.getAccessToken.mockResolvedValue('jeton.jwt');
 
     const { xhr } = await start();
@@ -184,5 +186,15 @@ describe('uploadFile', () => {
 
     await expect(handle.promise).rejects.toMatchObject({ name: 'AbortError' });
     expect(FakeXhr.last?.body ?? null).toBeNull();
+  });
+
+  test("n'envoie rien si la session a expiré entre-temps", async () => {
+    auth.state.authenticated = true;
+    auth.getAccessToken.mockResolvedValue(undefined);
+
+    const handle = uploadFile(report(), { expiresInDays: 7 }, vi.fn());
+
+    await expect(handle.promise).rejects.toMatchObject({ kind: 'session-expired' });
+    expect(FakeXhr.last ?? null).toBeNull();
   });
 });
