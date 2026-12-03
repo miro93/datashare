@@ -31,6 +31,22 @@ test.describe('US01 — dépôt de fichier', () => {
     await expect(page.getByText('Ce fichier expirera dans 3 jours.')).toBeVisible();
   });
 
+  test("après un dépôt, le logo ramène à l'accueil pour un nouveau fichier", async ({ page }) => {
+    await choose(page, 'compte-rendu.txt', CONTENT);
+    await page.getByRole('button', { name: 'Téléverser' }).click();
+    await expect(page.getByText(/^Félicitations/)).toBeVisible();
+
+    await page.getByRole('link', { name: 'DataShare' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Tu veux partager un fichier ?' })).toBeVisible();
+    await page.getByTestId('file-picker').setInputFiles({
+      name: 'autre.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Un autre fichier.'),
+    });
+    await expect(page.getByTestId('file-name')).toHaveText('autre.txt');
+  });
+
   test("un fichier de plus de 1 Go est bloqué avant l'envoi", async ({ page }) => {
     const uploads: string[] = [];
     page.on('request', (request) => {
