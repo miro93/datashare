@@ -8,6 +8,10 @@ import { MAX_UPLOAD_BYTES } from '@/utils/format';
 const api = vi.hoisted(() => ({ uploadFile: vi.fn() }));
 vi.mock('@/api/uploads', async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }));
 
+const native = vi.hoisted(() => ({ isNative: false, write: vi.fn() }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.isNative } }));
+vi.mock('@capacitor/clipboard', () => ({ Clipboard: { write: native.write } }));
+
 const CREATED: FileCreated = {
   token: 'Xk3f9aQ2LmZp7RtVw0YbNg',
   downloadUrl: 'https://datashare.test/Xk3f9aQ2LmZp7RtVw0YbNg',
@@ -51,7 +55,11 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  native.isNative = false;
+  native.write.mockReset();
+});
 
 describe('UploadCard', () => {
   test('affiche le nom et la taille du fichier', () => {
@@ -194,6 +202,24 @@ describe('UploadCard', () => {
     vi.advanceTimersByTime(2000);
     await flushPromises();
     expect(wrapper.get('[data-testid="copy-link"]').text()).toBe('Copier le lien');
+  });
+
+  test("dans l'app native, copie le lien avec le presse-papiers du système", async () => {
+    native.isNative = true;
+    native.write.mockResolvedValue(undefined);
+    const writeText = vi.fn();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const wrapper = mountCard();
+    await submit(wrapper);
+    pending.resolve(CREATED);
+    await flushPromises();
+
+    await wrapper.get('[data-testid="copy-link"]').trigger('click');
+    await flushPromises();
+
+    expect(native.write).toHaveBeenCalledWith({ string: CREATED.downloadUrl });
+    expect(writeText).not.toHaveBeenCalled();
+    expect(wrapper.get('[data-testid="copy-link"]').text()).toBe('Lien copié');
   });
 
   test.each([

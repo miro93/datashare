@@ -77,6 +77,8 @@
 </template>
 
 <script setup lang="ts">
+import { Clipboard } from '@capacitor/clipboard';
+import { Capacitor } from '@capacitor/core';
 import { IonIcon } from '@ionic/vue';
 import { cloudUploadOutline, copyOutline } from 'ionicons/icons';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
@@ -165,8 +167,10 @@ async function copyLink(): Promise<void> {
   if (!created.value) return;
   copyError.value = '';
   try {
-    // navigator.clipboard est absent hors contexte sécurisé, et certaines WebView refusent l'écriture.
-    await navigator.clipboard.writeText(created.value.downloadUrl);
+    // Apps natives : presse-papiers du système, que certaines WebView refusent à navigator.clipboard.
+    // Web : navigator.clipboard, absent hors contexte sécurisé (d'où le message de secours).
+    if (Capacitor.isNativePlatform()) await Clipboard.write({ string: created.value.downloadUrl });
+    else await navigator.clipboard.writeText(created.value.downloadUrl);
   } catch {
     copyError.value = 'Copie impossible : sélectionnez le lien pour le copier.';
     return;
