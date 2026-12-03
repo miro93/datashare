@@ -28,6 +28,7 @@
     <template v-if="created">
       <p class="ds-success">Félicitations, ton fichier sera conservé chez nous pendant {{ lifetimeText(days) }} !</p>
       <a class="ds-link" :href="created.downloadUrl" target="_blank" rel="noopener">{{ created.downloadUrl }}</a>
+      <AppCallout v-if="copyError" tone="error" role="alert">{{ copyError }}</AppCallout>
       <button type="button" class="ds-action ds-focusable" data-testid="copy-link" @click="copyLink">
         <ion-icon :icon="copyOutline" aria-hidden="true" />
         {{ copied ? 'Lien copié' : 'Copier le lien' }}
@@ -101,6 +102,7 @@ const percent = ref(0);
 const submitError = ref('');
 const created = ref<FileCreated | null>(null);
 const copied = ref(false);
+const copyError = ref('');
 
 let upload: UploadHandle | null = null;
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -161,7 +163,14 @@ async function send(): Promise<void> {
 
 async function copyLink(): Promise<void> {
   if (!created.value) return;
-  await navigator.clipboard.writeText(created.value.downloadUrl);
+  copyError.value = '';
+  try {
+    // navigator.clipboard est absent hors contexte sécurisé, et certaines WebView refusent l'écriture.
+    await navigator.clipboard.writeText(created.value.downloadUrl);
+  } catch {
+    copyError.value = 'Copie impossible : sélectionnez le lien pour le copier.';
+    return;
+  }
   copied.value = true;
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => (copied.value = false), COPIED_DELAY_MS);

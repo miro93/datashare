@@ -196,6 +196,23 @@ describe('UploadCard', () => {
     expect(wrapper.get('[data-testid="copy-link"]').text()).toBe('Copier le lien');
   });
 
+  test.each([
+    ['refusée', { writeText: vi.fn().mockRejectedValue(new DOMException('refus', 'NotAllowedError')) }],
+    ['indisponible', undefined],
+  ])('une copie %s invite à copier le lien à la main', async (_case, clipboard) => {
+    Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
+    const wrapper = mountCard();
+    await submit(wrapper);
+    pending.resolve(CREATED);
+    await flushPromises();
+
+    await wrapper.get('[data-testid="copy-link"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.get('[role="alert"]').text()).toBe('Copie impossible : sélectionnez le lien pour le copier.');
+    expect(wrapper.get('[data-testid="copy-link"]').text()).toBe('Copier le lien');
+  });
+
   test.each<[UploadErrorKind, number | undefined, string]>([
     ['too-large', undefined, 'La taille des fichiers est limitée à 1 Go.'],
     ['forbidden-type', undefined, "Ce type de fichier n'est pas autorisé."],

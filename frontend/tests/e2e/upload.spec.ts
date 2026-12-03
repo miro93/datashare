@@ -20,7 +20,10 @@ test.describe('US01 — dépôt de fichier', () => {
     await page.getByRole('button', { name: 'Téléverser' }).click();
 
     await expect(page.getByText('Félicitations, ton fichier sera conservé chez nous pendant 3 jours !')).toBeVisible();
-    const link = await page.getByRole('link').filter({ hasText: /^https?:\/\// }).textContent();
+    const link = await page
+      .getByRole('link')
+      .filter({ hasText: /^https?:\/\// })
+      .textContent();
     expect(link).toMatch(/\/[A-Za-z0-9_-]{22}$/);
 
     await page.goto(new URL(link!).pathname);
