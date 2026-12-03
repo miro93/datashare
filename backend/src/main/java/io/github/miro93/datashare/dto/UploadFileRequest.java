@@ -1,5 +1,6 @@
 package io.github.miro93.datashare.dto;
 
+import io.github.miro93.datashare.validation.NotEmptyFile;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -14,7 +15,7 @@ import java.util.Set;
  * Seul le fichier est obligatoire.
  */
 public record UploadFileRequest(
-        @NotNull(message = "Le fichier est obligatoire") MultipartFile file,
+        @NotNull(message = "Le fichier est obligatoire") @NotEmptyFile MultipartFile file,
         // 72 : au-delà, BCrypt ignore la fin du mot de passe.
         @Size(min = 6, max = 72, message = "Le mot de passe doit contenir entre 6 et 72 caractères") String password,
         @Min(value = 1, message = "La durée de validité est d'au moins 1 jour")

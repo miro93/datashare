@@ -446,7 +446,7 @@ components:
         file:
           type: string
           format: binary
-          description: Fichier à déposer, 1 Go maximum
+          description: Fichier à déposer, non vide, 1 Go maximum
         password:
           type: string
           minLength: 6
