@@ -7,6 +7,7 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -49,6 +50,16 @@ class ExpiredFilePurgeJobUnitTests {
         when(expiredFiles.purgeBatch(ExpiredFilePurgeJob.BATCH_SIZE)).thenReturn(0);
 
         job(true).run();
+
+        verify(cleanup).drainQueue();
+    }
+
+    @Test
+    void drainsTheQueueEvenWhenAPurgeBatchFails() {
+        when(expiredFiles.purgeBatch(ExpiredFilePurgeJob.BATCH_SIZE))
+                .thenReturn(100).thenThrow(new RuntimeException("boom"));
+
+        assertThatThrownBy(() -> job(true).run()).isInstanceOf(RuntimeException.class).hasMessage("boom");
 
         verify(cleanup).drainQueue();
     }

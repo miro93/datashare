@@ -35,17 +35,21 @@ public class ExpiredFilePurgeJob {
         if (!this.enabled) {
             return;
         }
-        int total = 0;
-        int purged;
-        do {
-            purged = expiredFiles.purgeBatch(BATCH_SIZE);
-            total += purged;
-        } while (purged == BATCH_SIZE);
-        if (total > 0) {
-            log.info("{} fichier(s) expiré(s) purgé(s)", total);
+        try {
+            int total = 0;
+            int purged;
+            do {
+                purged = expiredFiles.purgeBatch(BATCH_SIZE);
+                total += purged;
+            } while (purged == BATCH_SIZE);
+            if (total > 0) {
+                log.info("{} fichier(s) expiré(s) purgé(s)", total);
+            }
+        } finally {
+            // Même sans fichier purgé (restes d'un passage précédent), et même si un lot échoue :
+            // les clés des lots déjà validés doivent être supprimées de S3.
+            cleanup.drainQueue();
         }
-        // Même sans fichier purgé : la file peut contenir des restes d'un passage précédent.
-        cleanup.drainQueue();
     }
 
 }

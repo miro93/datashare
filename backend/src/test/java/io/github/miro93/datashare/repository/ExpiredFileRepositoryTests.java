@@ -37,17 +37,13 @@ class ExpiredFileRepositoryTests {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @BeforeEach
     @AfterEach
     void clean() {
         // Les tags partent avec leur utilisateur (CASCADE), les liens avec leur fichier.
         jdbc.sql("DELETE FROM utilisateur").update();
         jdbc.sql("DELETE FROM fichier").update();
         jdbc.sql("DELETE FROM objet_a_supprimer").update();
-    }
-
-    @BeforeEach
-    void cleanBefore() {
-        clean();
     }
 
     private long createUser() {
@@ -143,9 +139,12 @@ class ExpiredFileRepositoryTests {
     void batchSizeLimitsTheFilesHandled() {
         createFile("a", null, -30);
         createFile("b", null, -20);
-        createFile("c", null, -10);
+        final long latest = createFile("c", null, -10);
 
         assertThat(repository.purgeBatch(2)).isEqualTo(2);
+        // Les plus anciens d'abord : le fichier expiré le plus récemment est encore là.
+        assertThat(fileRows(latest)).isEqualTo(1);
+        assertThat(queuedKeys()).containsExactly("a", "b");
         assertThat(repository.purgeBatch(2)).isEqualTo(1);
         assertThat(queuedKeys()).containsExactly("a", "b", "c");
     }

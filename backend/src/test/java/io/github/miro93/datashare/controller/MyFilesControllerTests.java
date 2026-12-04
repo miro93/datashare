@@ -346,7 +346,7 @@ class MyFilesControllerTests {
         insertFile(token, owner, now.minus(2, ChronoUnit.DAYS), now.minus(1, ChronoUnit.DAYS));
         this.jdbc.sql("UPDATE fichier SET date_purge_contenu = now() WHERE jeton = ?").param(token).update();
         String key = storageKeyOf(token);
-        // Marquer le contenu purgé met sa clé en file (trigger V7) : on la retire comme l'aurait fait la purge.
+        // Marquer le contenu purgé met sa clé en file (trigger V7) : on la retire, comme après le vidage de la file.
         this.jdbc.sql("DELETE FROM objet_a_supprimer WHERE cle_stockage = ?").param(key).update();
 
         this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
