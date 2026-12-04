@@ -75,4 +75,13 @@ class StorageCleanupJobUnitTests {
         verifyNoInteractions(pendingDeletions, storage);
     }
 
+    @Test
+    void drainQueueIgnoresTheCleanupSwitch() {
+        when(pendingDeletions.removeProcessed(any(), anyInt())).thenReturn(4);
+
+        assertThat(job(false).drainQueue()).isEqualTo(4);
+
+        verify(pendingDeletions).removeProcessed(any(), anyInt());
+    }
+
 }
