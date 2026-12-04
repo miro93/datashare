@@ -6,8 +6,8 @@ import io.github.miro93.datashare.entity.UserAccount;
 import io.github.miro93.datashare.exception.MyFilesExceptions;
 import io.github.miro93.datashare.properties.AppUploadProperties;
 import io.github.miro93.datashare.repository.FileDataRepository;
-import io.github.miro93.datashare.repository.UserAccountRepository;
 import io.github.miro93.datashare.repository.PendingDeletionRepository;
+import io.github.miro93.datashare.repository.UserAccountRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,6 +16,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -78,7 +80,7 @@ public class MyFilesService {
         Instant now = this.clock.instant();
         // Petit volume par utilisateur : le filtre se fait ici, la requête suit l'index de l'historique.
         return this.users.findByKeycloakId(keycloakId)
-                .map(user -> this.files.findByOwnerIdOrderBySentDateDesc(user.id()))
+                .map(user -> this.files.findByOwnerIdOrderBySentDateDescIdDesc(user.id()))
                 .orElse(List.of())
                 .stream()
                 .filter(file -> ALL.equals(filter) || filter.equals(statusOf(file, now)))
@@ -88,17 +90,15 @@ public class MyFilesService {
 
     /**
      * Supprime un fichier de l'utilisateur. Un fichier d'un autre, anonyme ou inexistant est
-     * inconnu (404) : on ne révèle pas son existence. La ligne est supprimée en transaction ;
-     * le trigger met la clé S3 de côté, puis l'objet est supprimé après validation. Un échec
-     * du stockage est journalisé sans être remonté : la clé reste en file pour la purge.
+     * inconnu (404) : on ne révèle pas son existence. La ligne est supprimée en transaction, en une
+     * seule instruction conditionnée au propriétaire ; le trigger met la clé S3 de côté, puis l'objet
+     * est supprimé après validation. Un échec du stockage est journalisé sans être remonté : la clé
+     * reste en file pour la purge.
      */
     public void delete(UUID keycloakId, String token) {
         UserAccount user = this.users.findByKeycloakId(keycloakId).orElseThrow(MyFilesExceptions.UnknownFile::new);
-        FileData file = this.files.findByToken(token)
-                .filter(found -> user.id().equals(found.getOwnerId()))
-                .orElseThrow(MyFilesExceptions.UnknownFile::new);
-
-        this.transaction.executeWithoutResult(status -> this.files.delete(file));
+        Optional<FileData> deleted = this.transaction.execute(status -> this.files.deleteOwnedFile(token, user.id()));
+        FileData file = Objects.requireNonNull(deleted).orElseThrow(MyFilesExceptions.UnknownFile::new);
 
         // Contenu déjà purgé : le trigger n'a rien mis de côté, il n'y a rien à supprimer dans S3.
         if (file.getPurgeDataDate() == null) {
@@ -106,17 +106,18 @@ public class MyFilesService {
         }
     }
 
+    /** Ni la clé ni le message ne sont journalisés : seul le type de l'erreur. */
     private void deleteStoredObject(String storageKey) {
         try {
             this.storage.deleteFile(storageKey);
         } catch (RuntimeException e) {
-            log.warn("Objet conservé en file de suppression, échec côté stockage : {}", storageKey, e);
+            log.warn("Objet conservé en file de suppression, échec côté stockage ({})", e.getClass().getSimpleName());
             return;
         }
         try {
             this.pendingDeletions.remove(storageKey);
         } catch (RuntimeException e) {
-            log.warn("Clé laissée en file de suppression, échec du retrait : {}", storageKey, e);
+            log.warn("Clé laissée en file de suppression, échec du retrait ({})", e.getClass().getSimpleName());
         }
     }
 

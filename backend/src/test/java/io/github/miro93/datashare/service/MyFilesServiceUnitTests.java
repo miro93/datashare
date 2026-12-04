@@ -6,14 +6,14 @@ import io.github.miro93.datashare.entity.UserAccount;
 import io.github.miro93.datashare.exception.MyFilesExceptions;
 import io.github.miro93.datashare.properties.AppUploadProperties;
 import io.github.miro93.datashare.repository.FileDataRepository;
-import io.github.miro93.datashare.repository.UserAccountRepository;
 import io.github.miro93.datashare.repository.PendingDeletionRepository;
+import io.github.miro93.datashare.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import software.amazon.awssdk.core.exception.SdkClientException;
 import org.springframework.util.unit.DataSize;
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -32,6 +32,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class MyFilesServiceUnitTests {
 
@@ -50,7 +51,9 @@ class MyFilesServiceUnitTests {
 
     private final PendingDeletionRepository pendingDeletions = mock(PendingDeletionRepository.class);
 
-    private final TransactionTemplate transaction = new TransactionTemplate(mock(PlatformTransactionManager.class));
+    private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
+
+    private final TransactionTemplate transaction = new TransactionTemplate(this.transactionManager);
 
     private final MyFilesService service = new MyFilesService(this.files, this.users, this.properties,
             this.storage, this.pendingDeletions, this.transaction, Clock.fixed(NOW, ZoneOffset.UTC));
@@ -64,7 +67,7 @@ class MyFilesServiceUnitTests {
     private void ownerHas(FileData... owned) {
         given(this.users.findByKeycloakId(KEYCLOAK_ID))
                 .willReturn(Optional.of(new UserAccount(7L, KEYCLOAK_ID, null, NOW)));
-        given(this.files.findByOwnerIdOrderBySentDateDesc(7L)).willReturn(List.of(owned));
+        given(this.files.findByOwnerIdOrderBySentDateDescIdDesc(7L)).willReturn(List.of(owned));
     }
 
     @Test
@@ -140,46 +143,40 @@ class MyFilesServiceUnitTests {
                 .isInstanceOf(MyFilesExceptions.InvalidStatus.class);
     }
 
-    private void callerOwns(FileData file) {
+    private void callerIs7() {
         given(this.users.findByKeycloakId(KEYCLOAK_ID))
                 .willReturn(Optional.of(new UserAccount(7L, KEYCLOAK_ID, null, NOW)));
-        given(this.files.findByToken(file.getToken())).willReturn(Optional.of(file));
+    }
+
+    /** Le dépôt supprime la ligne si elle appartient à l'utilisateur 7 et la renvoie. */
+    private void callerOwns(FileData file) {
+        callerIs7();
+        given(this.files.deleteOwnedFile(file.getToken(), 7L)).willReturn(Optional.of(file));
     }
 
     @Test
-    void deletingAFileOfAnotherUserIsUnknown() {
-        FileData foreign = file("foreign", NOW.plusSeconds(1), null);
-        foreign.setOwnerId(8L);
-        callerOwns(foreign);
+    void deletingAFileTheCallerDoesNotOwnIsUnknown() {
+        // Fichier d'un autre ou anonyme : la suppression conditionnée au propriétaire ne touche aucune ligne.
+        callerIs7();
+        given(this.files.deleteOwnedFile("foreign", 7L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> this.service.delete(KEYCLOAK_ID, "foreign"))
                 .isInstanceOf(MyFilesExceptions.UnknownFile.class);
 
-        verify(this.files, never()).delete(any());
-        verify(this.storage, never()).deleteFile(any());
-    }
-
-    @Test
-    void deletingAnAnonymousFileIsUnknown() {
-        FileData anonymous = file("anon", NOW.plusSeconds(1), null);
-        anonymous.setOwnerId(null);
-        callerOwns(anonymous);
-
-        assertThatThrownBy(() -> this.service.delete(KEYCLOAK_ID, "anon"))
-                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
-
-        verify(this.files, never()).delete(any());
-        verify(this.storage, never()).deleteFile(any());
+        verify(this.files).deleteOwnedFile("foreign", 7L);
+        verifyNoInteractions(this.storage, this.pendingDeletions);
     }
 
     @Test
     void deletingAnUnknownTokenIsUnknown() {
-        given(this.users.findByKeycloakId(KEYCLOAK_ID))
-                .willReturn(Optional.of(new UserAccount(7L, KEYCLOAK_ID, null, NOW)));
-        given(this.files.findByToken("nope")).willReturn(Optional.empty());
+        callerIs7();
+        given(this.files.deleteOwnedFile("nope", 7L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> this.service.delete(KEYCLOAK_ID, "nope"))
                 .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verify(this.files, never()).delete(any());
+        verifyNoInteractions(this.storage, this.pendingDeletions);
     }
 
     @Test
@@ -190,18 +187,21 @@ class MyFilesServiceUnitTests {
                 .isInstanceOf(MyFilesExceptions.UnknownFile.class);
 
         verify(this.users, never()).createIfAbsent(any());
-        verify(this.files, never()).delete(any());
+        verify(this.files, never()).deleteOwnedFile(any(), any());
+        verifyNoInteractions(this.storage, this.pendingDeletions);
     }
 
     @Test
-    void deletingRemovesTheObjectThenItsPendingEntry() {
+    void deletingRemovesTheRowInATransactionThenTheObjectThenItsPendingEntry() {
         FileData mine = file("mine", NOW.plusSeconds(1), null);
         callerOwns(mine);
 
         this.service.delete(KEYCLOAK_ID, "mine");
 
-        InOrder order = inOrder(this.files, this.storage, this.pendingDeletions);
-        order.verify(this.files).delete(mine);
+        InOrder order = inOrder(this.transactionManager, this.files, this.storage, this.pendingDeletions);
+        order.verify(this.transactionManager).getTransaction(any());
+        order.verify(this.files).deleteOwnedFile("mine", 7L);
+        order.verify(this.transactionManager).commit(any());
         order.verify(this.storage).deleteFile("secret-mine");
         order.verify(this.pendingDeletions).remove("secret-mine");
     }
@@ -214,7 +214,7 @@ class MyFilesServiceUnitTests {
 
         this.service.delete(KEYCLOAK_ID, "mine");
 
-        verify(this.files).delete(mine);
+        verify(this.files).deleteOwnedFile("mine", 7L);
         verify(this.pendingDeletions, never()).remove(any());
     }
 
@@ -237,9 +237,8 @@ class MyFilesServiceUnitTests {
 
         this.service.delete(KEYCLOAK_ID, "purged");
 
-        verify(this.files).delete(purged);
-        verify(this.storage, never()).deleteFile(any());
-        verify(this.pendingDeletions, never()).remove(any());
+        verify(this.files).deleteOwnedFile("purged", 7L);
+        verifyNoInteractions(this.storage, this.pendingDeletions);
     }
 
 }

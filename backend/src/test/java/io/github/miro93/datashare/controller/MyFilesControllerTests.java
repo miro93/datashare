@@ -12,9 +12,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
 import software.amazon.awssdk.core.exception.SdkClientException;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -22,6 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -63,7 +64,7 @@ class MyFilesControllerTests {
         this.jdbc.sql("INSERT INTO fichier (jeton, nom_original, type_mime, taille_octets, cle_stockage, "
                         + "date_envoi, date_expiration, id_utilisateur) VALUES (?, ?, 'text/plain', 5, ?, ?, ?, ?)")
                 .param(token).param(token + ".txt").param(UUID.randomUUID().toString())
-                .param(java.sql.Timestamp.from(sentAt)).param(java.sql.Timestamp.from(expiresAt)).param(ownerId)
+                .param(Timestamp.from(sentAt)).param(Timestamp.from(expiresAt)).param(ownerId)
                 .update();
     }
 
@@ -196,7 +197,7 @@ class MyFilesControllerTests {
                 .andExpect(jsonPath("$.title").value("Fichier inconnu"));
 
         assertThat(fileRows(token)).isEqualTo(1);
-        verify(this.storage, org.mockito.Mockito.never()).deleteFile(any());
+        verify(this.storage, never()).deleteFile(any());
     }
 
     @Test
@@ -219,11 +220,58 @@ class MyFilesControllerTests {
         String token = token();
         Instant now = Instant.now();
         insertFile(token, owner, now.minus(2, ChronoUnit.DAYS), now.minus(1, ChronoUnit.DAYS));
+        String key = storageKeyOf(token);
 
         this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
                 .andExpect(status().isNoContent());
 
         assertThat(fileRows(token)).isZero();
+        verify(this.storage).deleteFile(key);
+        assertThat(queuedKeys(key)).isZero();
+    }
+
+    @Test
+    void anAnonymousFileCannotBeDeleted() throws Exception {
+        UUID a = UUID.randomUUID();
+        createUser(a);
+        String token = token();
+        insertFile(token, null, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isNotFound());
+
+        assertThat(fileRows(token)).isEqualTo(1);
+        verify(this.storage, never()).deleteFile(any());
+    }
+
+    @Test
+    void aCallerWithoutAccountGets404() throws Exception {
+        long owner = createUser(UUID.randomUUID());
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
+                .andExpect(status().isNotFound());
+
+        assertThat(fileRows(token)).isEqualTo(1);
+    }
+
+    @Test
+    void aPurgedFileIsDeletedWithoutTouchingStorage() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        Instant now = Instant.now();
+        insertFile(token, owner, now.minus(2, ChronoUnit.DAYS), now.minus(1, ChronoUnit.DAYS));
+        this.jdbc.sql("UPDATE fichier SET date_purge_contenu = now() WHERE jeton = ?").param(token).update();
+        String key = storageKeyOf(token);
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isNoContent());
+
+        assertThat(fileRows(token)).isZero();
+        verify(this.storage, never()).deleteFile(any());
+        assertThat(queuedKeys(key)).isZero();
     }
 
     @Test
