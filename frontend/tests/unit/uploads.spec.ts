@@ -96,6 +96,8 @@ describe('uploadFile', () => {
   });
 
   test('ajoute un champ tags par tag', async () => {
+    auth.state.authenticated = true;
+    auth.getAccessToken.mockResolvedValue('jwt-alice');
     const { xhr } = await start({ expiresInDays: 7, tags: ['factures', '2026'] });
 
     expect(xhr.body?.getAll('tags')).toEqual(['factures', '2026']);
@@ -202,6 +204,17 @@ describe('uploadFile', () => {
     auth.getAccessToken.mockResolvedValue(undefined);
 
     const handle = uploadFile(report(), { expiresInDays: 7 }, vi.fn());
+
+    await expect(handle.promise).rejects.toMatchObject({ kind: 'session-expired' });
+    expect(FakeXhr.last ?? null).toBeNull();
+  });
+
+  test("n'envoie pas en anonyme des tags d'une session perdue", async () => {
+    // Le formulaire avait des tags, donc un utilisateur connecté, mais l'état a basculé avant le clic.
+    auth.state.authenticated = false;
+    auth.getAccessToken.mockResolvedValue(undefined);
+
+    const handle = uploadFile(report(), { expiresInDays: 7, tags: ['factures'] }, vi.fn());
 
     await expect(handle.promise).rejects.toMatchObject({ kind: 'session-expired' });
     expect(FakeXhr.last ?? null).toBeNull();
