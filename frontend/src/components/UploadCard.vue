@@ -54,6 +54,14 @@
         <p v-if="passwordError" id="upload-password-error" class="ds-field__error">{{ passwordError }}</p>
       </div>
 
+      <TagInput
+        v-if="authState.authenticated"
+        ref="tagInput"
+        v-model="tags"
+        label="Tags (optionnel)"
+        :disabled="sending"
+      />
+
       <div class="ds-field">
         <label for="upload-expiration">Expiration</label>
         <select id="upload-expiration" v-model.number="days" :disabled="sending">
@@ -81,11 +89,13 @@ import { Clipboard } from '@capacitor/clipboard';
 import { Capacitor } from '@capacitor/core';
 import { IonIcon } from '@ionic/vue';
 import { cloudUploadOutline, copyOutline } from 'ionicons/icons';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 
 import { UploadError, uploadFile, type FileCreated, type UploadHandle } from '@/api/uploads';
 import fileImage from '@/assets/file-image.svg';
+import { useAuth } from '@/auth/auth';
 import AppCallout from '@/components/AppCallout.vue';
+import TagInput from '@/components/TagInput.vue';
 import { formatSize, lifetimeOption, lifetimeText, MAX_UPLOAD_BYTES, retryDelay } from '@/utils/format';
 
 /** Mêmes bornes que l'API (docs/openapi.yaml) ; au-delà de 72, BCrypt ignore la fin. */
@@ -96,6 +106,9 @@ const COPIED_DELAY_MS = 2000;
 const props = defineProps<{ file: File }>();
 const emit = defineEmits<{ change: [] }>();
 
+const { state: authState } = useAuth();
+const tags = ref<string[]>([]);
+const tagInput = useTemplateRef<InstanceType<typeof TagInput>>('tagInput');
 const password = ref('');
 const passwordError = ref('');
 const days = ref(7);
@@ -148,9 +161,17 @@ async function send(): Promise<void> {
     return;
   }
 
+  // Les tags sont réservés aux utilisateurs connectés ; le texte tapé mais non validé compte.
+  const withTags = authState.authenticated;
+  if (withTags && tagInput.value?.commitPending() === false) return;
+
   sending.value = true;
   percent.value = 0;
-  const options = { ...(length > 0 ? { password: password.value } : {}), expiresInDays: days.value };
+  const options = {
+    ...(length > 0 ? { password: password.value } : {}),
+    expiresInDays: days.value,
+    ...(withTags ? { tags: tags.value } : {}),
+  };
   upload = uploadFile(props.file, options, (value) => (percent.value = value));
   try {
     created.value = await upload.promise;
