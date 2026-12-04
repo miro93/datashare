@@ -62,8 +62,9 @@ public class FileController {
      */
     @GetMapping
     List<FileSummary> listFiles(@RequestParam(required = false) String status,
+                                @RequestParam(required = false) String tag,
                                 @AuthenticationPrincipal Jwt jwt) {
-        return myFilesService.list(UUID.fromString(jwt.getSubject()), status);
+        return myFilesService.list(UUID.fromString(jwt.getSubject()), status, tag);
     }
 
     /**

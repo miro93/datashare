@@ -2,6 +2,7 @@ package io.github.miro93.datashare.controller;
 
 import io.github.miro93.datashare.TestcontainersConfiguration;
 import io.github.miro93.datashare.client.ClamAvClientService;
+import io.github.miro93.datashare.repository.TagRepository;
 import io.github.miro93.datashare.service.StorageService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,9 @@ class MyFilesControllerTests {
     @Autowired
     private JdbcClient jdbc;
 
+    @Autowired
+    private TagRepository tagRepository;
+
     @MockitoBean
     private StorageService storage;
 
@@ -66,6 +70,13 @@ class MyFilesControllerTests {
                 .param(token).param(token + ".txt").param(UUID.randomUUID().toString())
                 .param(Timestamp.from(sentAt)).param(Timestamp.from(expiresAt)).param(ownerId)
                 .update();
+    }
+
+    private void tag(String token, long ownerId, String... labels) {
+        long fileId = this.jdbc.sql("SELECT id_fichier FROM fichier WHERE jeton = ?").param(token)
+                .query(Long.class).single();
+        this.tagRepository.replaceLinks(fileId, java.util.Arrays.stream(labels)
+                .map(label -> this.tagRepository.findOrCreate(ownerId, label)).toList());
     }
 
     private String storageKeyOf(String token) {
@@ -115,6 +126,74 @@ class MyFilesControllerTests {
                 .andExpect(jsonPath("$[0].downloadUrl").value("https://localhost/" + newer))
                 .andExpect(jsonPath("$[0].passwordProtected").value(false))
                 .andExpect(jsonPath("$[0].tags").isEmpty());
+    }
+
+    @Test
+    void summariesCarryTheirTagsSortedIgnoringCase() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now().minus(1, ChronoUnit.HOURS), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(token, owner, "beta", "Alpha");
+
+        this.mvc.perform(get(FILES).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tags.length()").value(2))
+                .andExpect(jsonPath("$[0].tags[0]").value("Alpha"))
+                .andExpect(jsonPath("$[0].tags[1]").value("beta"));
+    }
+
+    @Test
+    void theTagFilterIgnoresCase() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        Instant future = Instant.now().plus(1, ChronoUnit.DAYS);
+        String tagged = token();
+        String other = token();
+        insertFile(tagged, owner, Instant.now().minus(2, ChronoUnit.HOURS), future);
+        insertFile(other, owner, Instant.now().minus(1, ChronoUnit.HOURS), future);
+        tag(tagged, owner, "factures");
+        tag(other, owner, "perso");
+
+        this.mvc.perform(get(FILES).param("tag", "FACTURES").with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].token").value(tagged));
+    }
+
+    @Test
+    void theTagFilterCombinesWithStatus() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        Instant now = Instant.now();
+        String live = token();
+        String dead = token();
+        String deadOther = token();
+        insertFile(live, owner, now.minus(3, ChronoUnit.HOURS), now.plus(1, ChronoUnit.DAYS));
+        insertFile(dead, owner, now.minus(2, ChronoUnit.DAYS), now.minus(1, ChronoUnit.DAYS));
+        insertFile(deadOther, owner, now.minus(2, ChronoUnit.DAYS), now.minus(1, ChronoUnit.DAYS));
+        tag(live, owner, "x");
+        tag(dead, owner, "x");
+        tag(deadOther, owner, "y");
+
+        this.mvc.perform(get(FILES).param("status", "expired").param("tag", "x")
+                        .with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].token").value(dead));
+    }
+
+    @Test
+    void anUnknownTagGivesAnEmptyList() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now().minus(1, ChronoUnit.HOURS), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(token, owner, "x");
+
+        this.mvc.perform(get(FILES).param("tag", "nope").with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

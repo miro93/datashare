@@ -31,6 +31,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -214,6 +215,12 @@ class FileControllerTests {
                 .andReturn();
 
         assertThat(tagsOf(result)).containsExactly("factures", "Perso");
+
+        this.mvc.perform(get(FILES).with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tags.length()").value(2))
+                .andExpect(jsonPath("$[0].tags[0]").value("factures"))
+                .andExpect(jsonPath("$[0].tags[1]").value("Perso"));
     }
 
     @Test
