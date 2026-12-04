@@ -127,7 +127,8 @@ public class MyFilesService {
      * Remplace les tags d'un fichier de l'utilisateur, expiré ou non. Un fichier d'un autre, anonyme ou
      * inexistant est inconnu (404), même si les tags sont invalides : la propriété est vérifiée avant
      * les tags. Volontairement non transactionnel : la transaction (avec un nouvel essai) est ouverte
-     * par {@link TagService#inTransactionWithRetry}.
+     * par {@link TagService#inTransactionWithRetry}. La ligne du fichier y est d'abord verrouillée : une
+     * suppression concurrente attend la fin de l'opération, ou a déjà eu lieu (404).
      *
      * @param rawTags tags bruts de la requête ; nul, traité comme une liste vide
      * @return le fichier avec ses tags à jour
@@ -140,6 +141,7 @@ public class MyFilesService {
         List<String> clean = TagLabels.clean(rawTags == null ? List.of() : rawTags);
 
         List<String> labels = this.tagService.inTransactionWithRetry(() -> {
+            this.files.lockById(file.getId()).orElseThrow(MyFilesExceptions.UnknownFile::new);
             this.tagService.applyTags(user.id(), file.getId(), clean);
             return this.tags.labelsByFile(List.of(file.getId())).getOrDefault(file.getId(), List.of());
         });

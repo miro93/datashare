@@ -356,6 +356,7 @@ class MyFilesServiceUnitTests {
         callerIs7();
         FileData mine = file("mine", NOW.plusSeconds(1), null);
         given(this.files.findByToken("mine")).willReturn(Optional.of(mine));
+        given(this.files.lockById(1L)).willReturn(Optional.of(1));
         given(this.tags.findOrCreate(7L, "a")).willReturn(11L);
         given(this.tags.labelsByFile(List.of(1L))).willReturn(Map.of(1L, List.of("a")));
 
@@ -370,6 +371,7 @@ class MyFilesServiceUnitTests {
     void replacingTagsWithNullRemovesThemAll() {
         callerIs7();
         given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+        given(this.files.lockById(1L)).willReturn(Optional.of(1));
 
         FileSummary result = this.service.replaceTags(KEYCLOAK_ID, "mine", null);
 
@@ -386,6 +388,36 @@ class MyFilesServiceUnitTests {
                 .isInstanceOf(TagExceptions.Invalid.class);
 
         verify(this.tags, never()).replaceLinks(any(Long.class), any());
+    }
+
+    @Test
+    void replacingTagsOnAFileDeletedMeanwhileIsUnknown() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+        given(this.files.lockById(1L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "mine", List.of("a")))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verify(this.tags, never()).findOrCreate(any(Long.class), any());
+        verify(this.tags, never()).replaceLinks(any(Long.class), any());
+        verify(this.transactionManager).rollback(any());
+    }
+
+    @Test
+    void theFileIsLockedBeforeItsTagsAreTouched() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+        given(this.files.lockById(1L)).willReturn(Optional.of(1));
+        given(this.tags.findOrCreate(7L, "a")).willReturn(11L);
+
+        this.service.replaceTags(KEYCLOAK_ID, "mine", List.of("a"));
+
+        InOrder order = inOrder(this.transactionManager, this.files, this.tags);
+        order.verify(this.transactionManager).getTransaction(any());
+        order.verify(this.files).lockById(1L);
+        order.verify(this.tags).findOrCreate(7L, "a");
+        order.verify(this.tags).replaceLinks(1L, List.of(11L));
     }
 
 }

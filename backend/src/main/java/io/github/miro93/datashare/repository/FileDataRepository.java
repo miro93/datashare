@@ -34,4 +34,13 @@ public interface FileDataRepository extends CrudRepository<FileData, Long> {
             """)
     Optional<FileData> deleteOwnedFile(String token, Long ownerId);
 
+    /**
+     * Verrouille la ligne du fichier jusqu'à la fin de la transaction en cours (à appeler dans une
+     * transaction) : une suppression concurrente du fichier attend, ou a déjà eu lieu.
+     *
+     * @return 1 si la ligne existe encore ; vide si le fichier a été supprimé
+     */
+    @Query("SELECT 1 FROM fichier WHERE id_fichier = :id FOR UPDATE")
+    Optional<Integer> lockById(Long id);
+
 }

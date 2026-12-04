@@ -4,8 +4,10 @@ import io.github.miro93.datashare.repository.TagRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -25,6 +27,16 @@ class TagServiceUnitTests {
     private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
 
     private final TagService service = new TagService(this.tags, new TransactionTemplate(this.transactionManager));
+
+    /** Erreur telle que Spring la traduit : l'exception JDBC d'origine, avec son SQLState, en cause. */
+    private static DataIntegrityViolationException integrityViolation(String sqlState) {
+        return new DataIntegrityViolationException("violation", new SQLException("violation", sqlState));
+    }
+
+    /** Clé étrangère manquante : le tag a été supprimé entre sa récupération et la pose du lien. */
+    private static DataIntegrityViolationException deletedTag() {
+        return integrityViolation("23503");
+    }
 
     @Test
     void applyTagsLinksTheOwnersTagsToTheFile() {
@@ -54,12 +66,12 @@ class TagServiceUnitTests {
     }
 
     @Test
-    void anIntegrityViolationIsRetriedOnceInANewTransaction() {
+    void aForeignKeyViolationIsRetriedOnceInANewTransaction() {
         AtomicInteger attempts = new AtomicInteger();
 
         String result = this.service.inTransactionWithRetry(() -> {
             if (attempts.incrementAndGet() == 1) {
-                throw new DataIntegrityViolationException("tag supprimé entre-temps");
+                throw deletedTag();
             }
             return "fait";
         });
@@ -73,12 +85,12 @@ class TagServiceUnitTests {
     }
 
     @Test
-    void aSecondIntegrityViolationIsNotRetried() {
+    void aSecondForeignKeyViolationIsNotRetried() {
         AtomicInteger attempts = new AtomicInteger();
 
         assertThatThrownBy(() -> this.service.inTransactionWithRetry(() -> {
             attempts.incrementAndGet();
-            throw new DataIntegrityViolationException("tag supprimé entre-temps");
+            throw deletedTag();
         })).isInstanceOf(DataIntegrityViolationException.class);
 
         assertThat(attempts).hasValue(2);
@@ -96,6 +108,46 @@ class TagServiceUnitTests {
         })).isInstanceOf(IllegalStateException.class);
 
         assertThat(attempts).hasValue(1);
+    }
+
+    @Test
+    void anotherIntegrityViolationIsNotRetried() {
+        AtomicInteger attempts = new AtomicInteger();
+
+        // 23505 : violation d'unicité, rejouer ne changerait rien.
+        assertThatThrownBy(() -> this.service.inTransactionWithRetry(() -> {
+            attempts.incrementAndGet();
+            throw integrityViolation("23505");
+        })).isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(attempts).hasValue(1);
+    }
+
+    @Test
+    void anIntegrityViolationWithoutSqlStateIsNotRetried() {
+        AtomicInteger attempts = new AtomicInteger();
+
+        assertThatThrownBy(() -> this.service.inTransactionWithRetry(() -> {
+            attempts.incrementAndGet();
+            throw new DataIntegrityViolationException("sans cause");
+        })).isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(attempts).hasValue(1);
+    }
+
+    @Test
+    void callingItInsideATransactionIsRefused() {
+        AtomicInteger attempts = new AtomicInteger();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            assertThatThrownBy(() -> this.service.inTransactionWithRetry(attempts::incrementAndGet))
+                    .isInstanceOf(IllegalStateException.class);
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+
+        assertThat(attempts).hasValue(0);
+        verify(this.transactionManager, never()).getTransaction(any());
     }
 
 }

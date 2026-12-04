@@ -24,6 +24,7 @@ import org.springframework.util.unit.DataSize;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -288,7 +289,8 @@ class UploadFileServiceUnitTests {
         UUID keycloakId = UUID.randomUUID();
         userIs42(keycloakId);
         given(this.tags.findOrCreate(anyLong(), any())).willReturn(1L);
-        willThrow(new DataIntegrityViolationException("tag supprimé entre-temps"))
+        willThrow(new DataIntegrityViolationException("tag supprimé entre-temps",
+                new SQLException("clé étrangère", "23503")))
                 .given(this.tags).replaceLinks(anyLong(), any());
 
         assertThatThrownBy(() -> this.service.upload(request("compte-rendu.txt", TEXT), List.of("factures"),
@@ -299,7 +301,8 @@ class UploadFileServiceUnitTests {
     }
 
     private void willThrowOnceThenSucceed() {
-        willThrow(new DataIntegrityViolationException("tag supprimé entre-temps"))
+        willThrow(new DataIntegrityViolationException("tag supprimé entre-temps",
+                new SQLException("clé étrangère", "23503")))
                 .willDoNothing()
                 .given(this.tags).replaceLinks(anyLong(), any());
     }
