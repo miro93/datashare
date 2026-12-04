@@ -27,7 +27,7 @@ describe('AppHeader', () => {
     const button = wrapper.get('button');
     expect(button.text()).toBe('Se connecter');
     await button.trigger('click');
-    expect(login).toHaveBeenCalledOnce();
+    expect(login).toHaveBeenCalledExactlyOnceWith();
   });
 
   test('un utilisateur connecté voit son email, « Mon espace » et « Déconnexion »', async () => {
@@ -40,6 +40,16 @@ describe('AppHeader', () => {
     expect(buttons.map((b) => b.text())).toEqual(['Mon espace', 'Déconnexion']);
     await buttons[1].trigger('click');
     expect(logout).toHaveBeenCalledOnce();
+  });
+
+  test('« Mon espace » est actif et mène à /mon-espace', async () => {
+    state.authenticated = true;
+    state.profile = { email: 'claire@example.org' };
+    push.mockClear();
+    const button = mount(AppHeader).findAll('button')[0];
+    expect(button.attributes('disabled')).toBeUndefined();
+    await button.trigger('click');
+    expect(push).toHaveBeenCalledWith('/mon-espace');
   });
 
   test("aucun bouton tant que l'état de connexion est inconnu", () => {

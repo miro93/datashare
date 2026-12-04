@@ -13,7 +13,8 @@ vi.mock('@/auth/auth', () => ({
   }),
 }));
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const route = vi.hoisted(() => ({ query: {} as Record<string, string> }));
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), useRoute: () => route }));
 
 /** La carte elle-même a ses propres tests : ici, on vérifie seulement quel fichier elle reçoit. */
 const UploadCardStub = defineComponent({
@@ -41,6 +42,7 @@ async function choose(wrapper: VueWrapper, files: File[]): Promise<void> {
 const report = new File(['Bonjour'], 'compte-rendu.txt', { type: 'text/plain' });
 
 afterEach(() => {
+  route.query = {};
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -97,5 +99,14 @@ describe('HomePage', () => {
 
     expect(wrapper.text()).toContain('Tu veux partager un fichier ?');
     expect(wrapper.findComponent(UploadCardStub).exists()).toBe(false);
+  });
+
+  test("prévient que la session a expiré quand l'adresse porte ?session=expired", () => {
+    expect(mountPage().text()).not.toContain('Votre session a expiré');
+
+    route.query = { session: 'expired' };
+    const callout = mountPage().get('[role="status"]');
+
+    expect(callout.text()).toBe('Votre session a expiré. Reconnectez-vous.');
   });
 });

@@ -26,7 +26,17 @@ const state = reactive({
 const keycloak = new Keycloak({ url: config.keycloakUrl, realm: config.realm, clientId: config.clientId });
 
 const isNative = () => Capacitor.isNativePlatform();
-const webRedirectUri = () => `${window.location.origin}/`;
+const webRedirectUri = (path = '/') => `${window.location.origin}${path}`;
+
+let markAuthReady: () => void;
+const authReady = new Promise<void>((resolve) => {
+  markAuthReady = resolve;
+});
+
+/** Se résout quand l'état de connexion est connu (que la connexion ait réussi ou non). */
+export function whenAuthReady(): Promise<void> {
+  return authReady;
+}
 
 async function persistTokens(): Promise<void> {
   if (!isNative() || !keycloak.token || !keycloak.refreshToken) return;
@@ -96,14 +106,16 @@ export async function initAuth(): Promise<void> {
     await onSignedOut();
   } finally {
     state.ready = true;
+    markAuthReady();
   }
 }
 
-export async function login(): Promise<void> {
+/** Sur le web, `redirectPath` est la page où Keycloak ramène après la connexion. */
+export async function login(redirectPath = '/'): Promise<void> {
   if (isNative()) {
     await Browser.open({ url: await keycloak.createLoginUrl({ redirectUri: config.nativeRedirectUri }) });
   } else {
-    await keycloak.login({ redirectUri: webRedirectUri() });
+    await keycloak.login({ redirectUri: webRedirectUri(redirectPath) });
   }
 }
 
@@ -111,11 +123,20 @@ export async function logout(): Promise<void> {
   if (isNative()) {
     const url = keycloak.createLogoutUrl({ redirectUri: config.nativeRedirectUri });
     await onSignedOut();
-    keycloak.clearToken();
+    await keycloak.clearToken();
     await Browser.open({ url });
   } else {
     await keycloak.logout({ redirectUri: webRedirectUri() });
   }
+}
+
+/**
+ * Oublie localement une session que l'API refuse (401) alors que le jeton semblait encore valide :
+ * l'utilisateur redevient visiteur sans que Keycloak soit ouvert.
+ */
+export async function forgetSession(): Promise<void> {
+  await onSignedOut();
+  await keycloak.clearToken();
 }
 
 const publicState = readonly(state);

@@ -5,17 +5,12 @@
       <nav v-if="state.ready" class="ds-header__actions" aria-label="Compte">
         <template v-if="state.authenticated">
           <span v-if="state.profile" class="ds-user" data-testid="user-email">{{ state.profile.email }}</span>
-          <button
-            type="button"
-            class="ds-btn ds-btn--dark ds-space"
-            disabled
-            title="Mon espace arrive avec la gestion des fichiers"
-          >
+          <button type="button" class="ds-btn ds-btn--dark ds-space" @click="router.push('/mon-espace')">
             Mon espace
           </button>
           <button type="button" class="ds-btn ds-btn--ghost" @click="logout">Déconnexion</button>
         </template>
-        <button v-else type="button" class="ds-btn ds-btn--dark" @click="login">Se connecter</button>
+        <button v-else type="button" class="ds-btn ds-btn--dark" @click="login()">Se connecter</button>
       </nav>
     </div>
   </header>
@@ -78,9 +73,8 @@ function goHome(): void {
     font-size: 28px;
   }
 
-  /* Faute de place : l'email et « Mon espace » (encore inactif) sont masqués sur mobile. */
-  .ds-user,
-  .ds-space {
+  /* Faute de place : l'email est masqué sur mobile. */
+  .ds-user {
     display: none;
   }
 }

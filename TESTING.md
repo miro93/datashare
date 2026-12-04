@@ -31,6 +31,10 @@ nommés par user story et vérifient leurs critères d'acceptation.
 | US04 | Le JWT authentifie les requêtes vers l'API | même scénario (profil lu sur `GET /api/v1/me`), `l'API refuse une requête sans jeton` |
 | US04 | Identifiants incorrects refusés | `un mauvais mot de passe est refusé avec un message` |
 | US04 | La session survit au rechargement | `la session est retrouvée après un rechargement de la page` |
+| US05 | Les fichiers déposés par l'utilisateur sont listés avec leur échéance, et s'ouvrent depuis la liste | `un utilisateur retrouve son dépôt dans Mon espace, l’ouvre puis le supprime` |
+| US05 | Un fichier supprimé disparaît de la liste et son lien ne fonctionne plus | même scénario (suppression par le bouton sur ordinateur, par le menu « ⋮ » sur mobile) |
+| US05 | La suppression demande une confirmation | `annuler la confirmation garde le fichier` |
+| US05 | Mon espace est réservé aux utilisateurs connectés | `un visiteur qui ouvre /mon-espace se connecte puis y revient` |
 
 Un test est accepté s'il passe en local et en CI ; une pull request n'est fusionnée que si
 tous les niveaux sont verts.

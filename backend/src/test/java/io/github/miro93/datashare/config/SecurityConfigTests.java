@@ -9,6 +9,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.UUID;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -47,8 +49,9 @@ class SecurityConfigTests {
 
     @Test
     void validTokenPassesAuthentication() throws Exception {
-        // 405 et non 401 : la requête est authentifiée ; seul le dépôt (POST) existe à cette adresse.
-        this.mvc.perform(get("/api/v1/files").with(jwt())).andExpect(status().isMethodNotAllowed());
+        // 200 et non 401 : la requête est authentifiée (l'historique d'un utilisateur inconnu est vide).
+        this.mvc.perform(get("/api/v1/files").with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))))
+                .andExpect(status().isOk());
     }
 
     @Test
