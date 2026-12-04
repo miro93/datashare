@@ -1,7 +1,9 @@
 package io.github.miro93.datashare.controller;
 
 import io.github.miro93.datashare.dto.FileCreated;
+import io.github.miro93.datashare.dto.FileSummary;
 import io.github.miro93.datashare.dto.UploadFileRequest;
+import io.github.miro93.datashare.service.MyFilesService;
 import io.github.miro93.datashare.service.UploadFileService;
 import io.github.miro93.datashare.validation.ValidationRuntimeHints;
 import jakarta.validation.Valid;
@@ -11,13 +13,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -27,6 +32,8 @@ import java.util.UUID;
 public class FileController {
 
     private final UploadFileService uploadFileService;
+
+    private final MyFilesService myFilesService;
 
     /**
      * Dépôt d'un fichier, avec ou sans compte : sans JWT, le fichier n'a pas de propriétaire.
@@ -39,6 +46,16 @@ public class FileController {
         final UUID keycloakId = jwt != null ? UUID.fromString(jwt.getSubject()) : null;
 
         return uploadFileService.upload(uploadFileRequest, keycloakId);
+    }
+
+    /**
+     * Historique de l'utilisateur connecté. L'identité vient du JWT validé ; l'accès sans JWT
+     * est refusé par la configuration de sécurité.
+     */
+    @GetMapping
+    List<FileSummary> listFiles(@RequestParam(required = false) String status,
+                                @AuthenticationPrincipal Jwt jwt) {
+        return myFilesService.list(UUID.fromString(jwt.getSubject()), status);
     }
 
 }

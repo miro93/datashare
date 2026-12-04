@@ -119,6 +119,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/FileSummary'
+        '400':
+          description: Le filtre `status` n'est ni `all`, ni `active`, ni `expired`
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '401':
           $ref: '#/components/responses/InvalidJwt'
 
