@@ -122,10 +122,47 @@ describe('MyFileRow', () => {
     expect(wrapper.emitted('delete')).toHaveLength(1);
   });
 
+  describe('tags', () => {
+    const chips = (wrapper: VueWrapper) => wrapper.findAll('[data-testid="tags"] button');
+
+    test('affiche les tags en pastilles sous la seconde ligne', () => {
+      const wrapper = mountRow({ ...ACTIVE, tags: ['factures', 'perso'] });
+
+      expect(chips(wrapper).map((c) => c.text())).toEqual(['factures', 'perso']);
+      expect(chips(wrapper)[0].attributes('aria-label')).toBe('Filtrer sur le tag factures');
+      // Les pastilles suivent la seconde ligne, dans le même bloc de texte.
+      expect(wrapper.find('.ds-row__text [data-testid="file-meta"] + [data-testid="tags"]').exists()).toBe(true);
+    });
+
+    test('sans tag, aucune liste de pastilles', () => {
+      expect(mountRow(ACTIVE).find('[data-testid="tags"]').exists()).toBe(false);
+    });
+
+    test('émet « select-tag » au clic sur une pastille', async () => {
+      const wrapper = mountRow({ ...ACTIVE, tags: ['factures', 'perso'] });
+
+      await chips(wrapper)[1].trigger('click');
+
+      expect(wrapper.emitted('select-tag')).toEqual([['perso']]);
+    });
+
+    test('émet « edit-tags » depuis le bouton « Tags », aussi pour un fichier expiré', async () => {
+      for (const file of [ACTIVE, EXPIRED]) {
+        const wrapper = mountRow(file);
+        const button = wrapper.get('[data-testid="edit-tags"]');
+
+        expect(button.text()).toBe('Tags');
+        expect(button.attributes('aria-label')).toBe(`Tags de ${file.name}`);
+        await button.trigger('click');
+        expect(wrapper.emitted('edit-tags')).toHaveLength(1);
+      }
+    });
+  });
+
   describe('menu « ⋮ » (mobile)', () => {
     const moreButton = (wrapper: VueWrapper) => wrapper.get('button[aria-label="Actions pour compo2.mp3"]');
 
-    test('propose Accéder, Supprimer et Annuler pour un fichier actif', async () => {
+    test('propose Accéder, Modifier les tags, Supprimer et Annuler pour un fichier actif', async () => {
       overlays.actionSheet.mockResolvedValueOnce(closedWith('cancel'));
       const wrapper = mountRow(ACTIVE);
 
@@ -133,7 +170,7 @@ describe('MyFileRow', () => {
       await flushPromises();
 
       const { buttons } = overlays.actionSheet.mock.calls[0][0] as { buttons: { text: string }[] };
-      expect(buttons.map((b) => b.text)).toEqual(['Accéder', 'Supprimer', 'Annuler']);
+      expect(buttons.map((b) => b.text)).toEqual(['Accéder', 'Modifier les tags', 'Supprimer', 'Annuler']);
       expect(overlays.alert).not.toHaveBeenCalled();
       expect(wrapper.emitted('delete')).toBeUndefined();
     });
@@ -146,7 +183,7 @@ describe('MyFileRow', () => {
       await flushPromises();
 
       const { buttons } = overlays.actionSheet.mock.calls[0][0] as { buttons: { text: string }[] };
-      expect(buttons.map((b) => b.text)).toEqual(['Supprimer', 'Annuler']);
+      expect(buttons.map((b) => b.text)).toEqual(['Modifier les tags', 'Supprimer', 'Annuler']);
     });
 
     test('« Accéder » ouvre la page de téléchargement', async () => {
@@ -157,6 +194,17 @@ describe('MyFileRow', () => {
       await flushPromises();
 
       expect(router.currentRoute.value.path).toBe('/Xk3f9aQ2LmZp7RtVw0YbNg');
+    });
+
+    test('« Modifier les tags » émet « edit-tags »', async () => {
+      overlays.actionSheet.mockResolvedValueOnce(closedWith('edit-tags'));
+      const wrapper = mountRow(ACTIVE);
+
+      await moreButton(wrapper).trigger('click');
+      await flushPromises();
+
+      expect(wrapper.emitted('edit-tags')).toHaveLength(1);
+      expect(wrapper.emitted('delete')).toBeUndefined();
     });
 
     test('« Supprimer » demande confirmation avant d’émettre « delete »', async () => {

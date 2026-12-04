@@ -28,8 +28,11 @@ mot de passe) sont gérés par Keycloak dans sa propre base et n'apparaissent pa
   le lien de téléchargement comme dans l'API.
 - **Dépôt anonyme** : un fichier sans propriétaire n'a pas de tags (les tags sont réservés
   aux utilisateurs connectés).
-- **Tags** : le libellé est unique pour un même utilisateur, et un fichier ne porte pas deux
-  fois le même tag. Un tag qui n'est plus porté par aucun fichier est supprimé.
+- **Tags** : le libellé est unique pour un même utilisateur sans tenir compte de la casse
+  (« Factures » et « FACTURES » sont le même tag, la première écriture est gardée), et un
+  fichier ne porte pas deux fois le même tag. Un tag qui n'est plus porté par aucun fichier
+  est supprimé par la base elle-même (trigger sur la suppression d'un lien), que le lien
+  disparaisse par modification des tags, suppression du fichier ou suppression du compte.
 - **Tags et propriétaire** : un fichier ne porte que des tags appartenant à son propriétaire.
 - **État du lien** : il n'est pas stocké. Un fichier est « actif » tant que
   `date_expiration` est dans le futur, « expiré » ensuite.

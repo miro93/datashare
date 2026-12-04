@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -30,6 +31,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -184,11 +186,78 @@ class FileControllerTests {
         verify(this.storage, never()).sendFile(any());
     }
 
+    private List<String> tagsOf(MvcResult result) throws Exception {
+        return this.jdbc.sql("""
+                        SELECT t.libelle FROM fichier_tag ft
+                        JOIN tag t ON t.id_tag = ft.id_tag
+                        JOIN fichier f ON f.id_fichier = ft.id_fichier
+                        WHERE f.jeton = ?
+                        ORDER BY lower(t.libelle)
+                        """)
+                .param(rowOf(result).get("jeton"))
+                .query(String.class)
+                .list();
+    }
+
+    private long fileCount() {
+        return this.jdbc.sql("SELECT count(*) FROM fichier").query(Long.class).single();
+    }
+
     @Test
-    void tagsAreRefusedForNow() throws Exception {
+    void aConnectedUploadStoresItsTags() throws Exception {
+        UUID keycloakId = UUID.randomUUID();
+
+        MvcResult result = this.mvc
+                .perform(multipart(FILES).file(report()).param("tags", "factures", " Perso ", "FACTURES")
+                        .with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tags").doesNotExist())
+                .andReturn();
+
+        assertThat(tagsOf(result)).containsExactly("factures", "Perso");
+
+        this.mvc.perform(get(FILES).with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tags.length()").value(2))
+                .andExpect(jsonPath("$[0].tags[0]").value("factures"))
+                .andExpect(jsonPath("$[0].tags[1]").value("Perso"));
+    }
+
+    @Test
+    void anAnonymousUploadWithTagsIsRefused() throws Exception {
+        long filesBefore = fileCount();
+
         this.mvc.perform(multipart(FILES).file(report()).param("tags", "factures"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("tags"));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors[0].field").value("tags"))
+                .andExpect(jsonPath("$.errors[0].message").value("Les tags sont réservés aux utilisateurs connectés"));
+
+        assertThat(fileCount()).isEqualTo(filesBefore);
+        verify(this.storage, never()).sendFile(any());
+        verify(this.antivirus, never()).scanHasMalware(any());
+    }
+
+    @Test
+    void aSingleValueWithACommaIsRefused() throws Exception {
+        this.mvc.perform(multipart(FILES).file(report()).param("tags", "a,b")
+                        .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("tags"))
+                .andExpect(jsonPath("$.errors[0].message").value("Un tag ne peut pas contenir de virgule"));
+
+        verify(this.storage, never()).sendFile(any());
+    }
+
+    @Test
+    void anUploadWithoutTagsStillWorks() throws Exception {
+        MvcResult result = this.mvc
+                .perform(multipart(FILES).file(report())
+                        .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        assertThat(tagsOf(result)).isEmpty();
     }
 
     @Test

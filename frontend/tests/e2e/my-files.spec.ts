@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { expect, test, type Page } from './fixtures';
 
 const PASSWORD = 'Tr0ub4dour&Violette';
@@ -58,6 +60,21 @@ async function rowAction(page: Page, isMobile: boolean, action: 'Accéder' | 'Su
     await page.getByRole('button', { name: `Supprimer ${FILE_NAME}` }).click();
   }
 }
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Rectangle occupé par le texte d'un élément, débordement compris (la boîte de l'élément peut être plus étroite). */
+async function textBox(locator: Locator): Promise<Box> {
+  return locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+}
+
+const intersects = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /** Bouton de la boîte de confirmation de suppression. */
 const confirmation = (page: Page, name: 'Annuler' | 'Supprimer') =>
@@ -130,5 +147,20 @@ test.describe('US05 — Mon espace', () => {
     // Rien n'a été supprimé côté serveur : le fichier est toujours là après un rechargement.
     await page.reload();
     await expect(row(page)).toBeVisible();
+  });
+
+  test('sur mobile, « Mon espace » ne recouvre pas le logo', async ({ page, isMobile }) => {
+    test.skip(!isMobile, "Sur ordinateur, l'en-tête a toute la place nécessaire.");
+    await signUp(page, newEmail());
+
+    const brand = page.getByRole('link', { name: 'DataShare' });
+    const space = page.getByRole('button', { name: 'Mon espace' });
+    await expect(space).toBeVisible();
+
+    const brandBox = await brand.boundingBox();
+    const spaceBox = await space.boundingBox();
+    expect(intersects(brandBox!, spaceBox!)).toBe(false);
+    // Le texte du logo peut déborder de sa boîte : il ne doit pas non plus passer sous le bouton.
+    expect(intersects(await textBox(brand), spaceBox!)).toBe(false);
   });
 });

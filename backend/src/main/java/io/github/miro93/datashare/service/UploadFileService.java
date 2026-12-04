@@ -5,9 +5,11 @@ import io.github.miro93.datashare.dto.FileCreated;
 import io.github.miro93.datashare.dto.UploadFileRequest;
 import io.github.miro93.datashare.entity.FileData;
 import io.github.miro93.datashare.exception.FileUploadExceptions;
+import io.github.miro93.datashare.exception.TagExceptions;
 import io.github.miro93.datashare.properties.AppUploadProperties;
 import io.github.miro93.datashare.repository.FileDataRepository;
 import io.github.miro93.datashare.repository.UserAccountRepository;
+import io.github.miro93.datashare.util.TagLabels;
 import io.github.miro93.datashare.util.TokenGenerator;
 import io.github.miro93.datashare.util.UploadFileUtils;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -38,14 +41,18 @@ public class UploadFileService {
     private final UserAccountRepository userAccountRepository;
     private final ContentTypeDetector contentTypeDetector;
     private final PasswordEncoder passwordEncoder;
+    private final TagService tagService;
 
     /**
-     * Contrôle puis stocke un fichier. Les contrôles suivent l'ordre du contrat (taille,
-     * extension, type réel, antivirus) ; le fichier n'est stocké que s'il les passe tous.
+     * Contrôle puis stocke un fichier. Les tags sont contrôlés d'abord, puis les contrôles suivent
+     * l'ordre du contrat (taille, extension, type réel, antivirus) ; le fichier n'est stocké que
+     * s'il les passe tous.
      *
+     * @param rawTags    valeurs du champ {@code tags} telles qu'envoyées, liste vide si absent
      * @param keycloakId identifiant du déposant, absent pour un dépôt anonyme
      */
-    public FileCreated upload(UploadFileRequest request, UUID keycloakId) throws IOException {
+    public FileCreated upload(UploadFileRequest request, List<String> rawTags, UUID keycloakId) throws IOException {
+        final List<String> tagLabels = tagLabels(rawTags, keycloakId);
         final MultipartFile file = request.file();
         final String filename = UploadFileUtils.safeFilename(file.getOriginalFilename());
         final long size = file.getSize();
@@ -85,7 +92,7 @@ public class UploadFileService {
 
         fileData.setStorageKey(storageService.sendFile(file));
         try {
-            fileDataRepository.save(fileData);
+            tagService.inTransactionWithRetry(() -> saveWithTags(fileData, tagLabels));
         } catch (RuntimeException e) {
             // Sans ligne en base, l'objet resterait dans S3 sans que rien ne permette de le retrouver.
             deleteStoredObject(fileData.getStorageKey());
@@ -94,6 +101,32 @@ public class UploadFileService {
 
         return new FileCreated(fileData.getToken(), appUploadProperties.downloadBaseUrl() + "/" + fileData.getToken(),
                 filename, size, fileData.getExpirationDate());
+    }
+
+    /**
+     * Tags nettoyés ; refusés pour un dépôt anonyme dès qu'une valeur n'est pas vide.
+     */
+    private static List<String> tagLabels(List<String> rawTags, UUID keycloakId) {
+        if (keycloakId == null) {
+            if (rawTags.stream().anyMatch(tag -> tag != null && !tag.isBlank())) {
+                throw new TagExceptions.Anonymous();
+            }
+            return List.of();
+        }
+        return TagLabels.clean(rawTags);
+    }
+
+    /**
+     * Enregistre la ligne du fichier puis ses tags. Peut être rejoué : la ligne annulée par un premier
+     * essai est réinsérée, pas mise à jour.
+     */
+    private FileData saveWithTags(FileData fileData, List<String> tagLabels) {
+        fileData.setId(null);
+        final FileData saved = fileDataRepository.save(fileData);
+        if (!tagLabels.isEmpty()) {
+            tagService.applyTags(saved.getOwnerId(), saved.getId(), tagLabels);
+        }
+        return saved;
     }
 
     private String detectContentType(MultipartFile file, String filename) throws IOException {

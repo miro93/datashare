@@ -8,6 +8,13 @@ import { MAX_UPLOAD_BYTES } from '@/utils/format';
 const api = vi.hoisted(() => ({ uploadFile: vi.fn() }));
 vi.mock('@/api/uploads', async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }));
 
+const auth = vi.hoisted(() => ({ state: { ready: true, authenticated: false } }));
+vi.mock('@/auth/auth', async () => {
+  const { reactive } = await import('vue');
+  auth.state = reactive(auth.state);
+  return { useAuth: () => ({ state: auth.state }) };
+});
+
 const native = vi.hoisted(() => ({ isNative: false, write: vi.fn() }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.isNative } }));
 vi.mock('@capacitor/clipboard', () => ({ Clipboard: { write: native.write } }));
@@ -45,6 +52,7 @@ async function submit(wrapper: VueWrapper): Promise<void> {
 }
 
 beforeEach(() => {
+  auth.state.authenticated = false;
   api.uploadFile.mockReset();
   api.uploadFile.mockImplementation((_file: File, _options: unknown, onProgress: (percent: number) => void) => {
     const abort = vi.fn();
@@ -311,5 +319,62 @@ describe('UploadCard', () => {
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="file-name"]').text()).toBe('autre.txt');
+  });
+  describe('tags', () => {
+    const tagField = (wrapper: VueWrapper) => wrapper.find('input[type="text"]');
+
+    test('affiche « Tags (optionnel) » seulement pour un utilisateur connecté', async () => {
+      const wrapper = mountCard();
+      expect(wrapper.text()).not.toContain('Tags (optionnel)');
+
+      auth.state.authenticated = true;
+      await flushPromises();
+
+      expect(wrapper.text()).toContain('Tags (optionnel)');
+    });
+
+    test("n'envoie aucun tag pour un dépôt anonyme", async () => {
+      const wrapper = mountCard();
+      await submit(wrapper);
+
+      expect(api.uploadFile.mock.calls[0][1].tags).toBeUndefined();
+    });
+
+    test('envoie les tags avec le dépôt', async () => {
+      auth.state.authenticated = true;
+      const wrapper = mountCard();
+      await tagField(wrapper).setValue('factures');
+      await tagField(wrapper).trigger('keydown', { key: 'Enter' });
+      await submit(wrapper);
+
+      expect(api.uploadFile.mock.calls[0][1].tags).toEqual(['factures']);
+    });
+
+    test('ajoute le tag tapé mais non validé au clic sur « Téléverser »', async () => {
+      auth.state.authenticated = true;
+      const wrapper = mountCard();
+      await tagField(wrapper).setValue('photos');
+      await submit(wrapper);
+
+      expect(api.uploadFile.mock.calls[0][1].tags).toEqual(['photos']);
+    });
+
+    test('ne dépose pas quand le tag tapé est invalide', async () => {
+      auth.state.authenticated = true;
+      const wrapper = mountCard();
+      await tagField(wrapper).setValue('a'.repeat(31));
+      await submit(wrapper);
+
+      expect(api.uploadFile).not.toHaveBeenCalled();
+      expect(wrapper.text()).toContain('Un tag ne peut pas dépasser 30 caractères');
+    });
+
+    test("désactive la saisie des tags pendant l'envoi", async () => {
+      auth.state.authenticated = true;
+      const wrapper = mountCard();
+      await submit(wrapper);
+
+      expect(tagField(wrapper).attributes('disabled')).toBeDefined();
+    });
   });
 });

@@ -14,6 +14,8 @@ export interface UploadOptions {
   /** Absent : le fichier n'est pas protégé. */
   password?: string;
   expiresInDays: number;
+  /** Réservés aux utilisateurs connectés. */
+  tags?: string[];
 }
 
 export type UploadErrorKind =
@@ -68,13 +70,14 @@ export function uploadFile(file: File, options: UploadOptions, onProgress: (perc
     const token = await getAccessToken();
     if (cancelled) throw aborted();
     // Session expirée entre-temps : on n'envoie pas en anonyme un fichier que l'utilisateur
-    // croit déposer sur son compte.
-    if (signedIn && !token) throw new UploadError('session-expired');
+    // croit déposer sur son compte. Des tags supposent aussi un compte, même si l'état a déjà basculé.
+    if ((signedIn || options.tags?.length) && !token) throw new UploadError('session-expired');
 
     const form = new FormData();
     form.append('file', file);
     if (options.password) form.append('password', options.password);
     form.append('expiresInDays', String(options.expiresInDays));
+    for (const tag of options.tags ?? []) form.append('tags', tag);
 
     return new Promise<FileCreated>((resolve, reject) => {
       const request = new XMLHttpRequest();

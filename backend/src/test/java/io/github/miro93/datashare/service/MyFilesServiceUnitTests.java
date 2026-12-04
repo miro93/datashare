@@ -4,9 +4,11 @@ import io.github.miro93.datashare.dto.FileSummary;
 import io.github.miro93.datashare.entity.FileData;
 import io.github.miro93.datashare.entity.UserAccount;
 import io.github.miro93.datashare.exception.MyFilesExceptions;
+import io.github.miro93.datashare.exception.TagExceptions;
 import io.github.miro93.datashare.properties.AppUploadProperties;
 import io.github.miro93.datashare.repository.FileDataRepository;
 import io.github.miro93.datashare.repository.PendingDeletionRepository;
+import io.github.miro93.datashare.repository.TagRepository;
 import io.github.miro93.datashare.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -19,6 +21,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -31,6 +34,7 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -51,17 +55,25 @@ class MyFilesServiceUnitTests {
 
     private final PendingDeletionRepository pendingDeletions = mock(PendingDeletionRepository.class);
 
+    private final TagRepository tags = mock(TagRepository.class);
+
     private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
 
     private final TransactionTemplate transaction = new TransactionTemplate(this.transactionManager);
 
     private final MyFilesService service = new MyFilesService(this.files, this.users, this.properties,
-            this.storage, this.pendingDeletions, this.transaction, Clock.fixed(NOW, ZoneOffset.UTC));
+            this.storage, this.pendingDeletions, this.tags, new TagService(this.tags, this.transaction), this.transaction, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private static FileData file(String token, Instant expiresAt, String passwordHash) {
         return FileData.builder().id(1L).token(token).originalName(token + ".txt").sizeInBytes(10L)
                 .storageKey("secret-" + token).passwordHash(passwordHash)
                 .sentDate(NOW.minusSeconds(3600)).expirationDate(expiresAt).ownerId(7L).build();
+    }
+
+    private static FileData fileOwnedBy(String token, Long ownerId) {
+        return FileData.builder().id(2L).token(token).originalName(token + ".txt").sizeInBytes(10L)
+                .storageKey("secret-" + token).sentDate(NOW.minusSeconds(3600))
+                .expirationDate(NOW.plusSeconds(1)).ownerId(ownerId).build();
     }
 
     private void ownerHas(FileData... owned) {
@@ -74,7 +86,7 @@ class MyFilesServiceUnitTests {
     void listsActiveFilesByDefault() {
         ownerHas(file("live", NOW.plusSeconds(1), null), file("dead", NOW.minusSeconds(1), null));
 
-        List<FileSummary> result = this.service.list(KEYCLOAK_ID, null);
+        List<FileSummary> result = this.service.list(KEYCLOAK_ID, null, null);
 
         assertThat(result).extracting(FileSummary::token).containsExactly("live");
         assertThat(result.get(0).status()).isEqualTo("active");
@@ -84,7 +96,7 @@ class MyFilesServiceUnitTests {
     void anExpiryEqualToNowIsExpired() {
         ownerHas(file("edge", NOW, null));
 
-        List<FileSummary> result = this.service.list(KEYCLOAK_ID, "all");
+        List<FileSummary> result = this.service.list(KEYCLOAK_ID, "all", null);
 
         assertThat(result).singleElement().satisfies(summary -> {
             assertThat(summary.status()).isEqualTo("expired");
@@ -97,7 +109,7 @@ class MyFilesServiceUnitTests {
         ownerHas(file("dead", NOW.minusSeconds(1), null), file("live", NOW.plusSeconds(1), null),
                 file("dead2", NOW.minusSeconds(5), null));
 
-        assertThat(this.service.list(KEYCLOAK_ID, "all")).extracting(FileSummary::token)
+        assertThat(this.service.list(KEYCLOAK_ID, "all", null)).extracting(FileSummary::token)
                 .containsExactly("dead", "live", "dead2");
     }
 
@@ -105,7 +117,7 @@ class MyFilesServiceUnitTests {
     void expiredReturnsOnlyExpired() {
         ownerHas(file("dead", NOW.minusSeconds(1), null), file("live", NOW.plusSeconds(1), null));
 
-        assertThat(this.service.list(KEYCLOAK_ID, "expired")).extracting(FileSummary::token)
+        assertThat(this.service.list(KEYCLOAK_ID, "expired", null)).extracting(FileSummary::token)
                 .containsExactly("dead");
     }
 
@@ -113,7 +125,7 @@ class MyFilesServiceUnitTests {
     void activeFileHasDownloadUrl() {
         ownerHas(file("live", NOW.plusSeconds(1), "$2a$hash"));
 
-        FileSummary summary = this.service.list(KEYCLOAK_ID, "active").get(0);
+        FileSummary summary = this.service.list(KEYCLOAK_ID, "active", null).get(0);
 
         assertThat(summary.downloadUrl()).isEqualTo("https://localhost/live");
         assertThat(summary.passwordProtected()).isTrue();
@@ -121,25 +133,89 @@ class MyFilesServiceUnitTests {
         assertThat(summary.size()).isEqualTo(10L);
     }
 
-    @Test
-    void tagsAreAlwaysEmpty() {
-        ownerHas(file("live", NOW.plusSeconds(1), null));
+    private static FileData fileWithId(long id, String token, Instant expiresAt) {
+        return FileData.builder().id(id).token(token).originalName(token + ".txt").sizeInBytes(10L)
+                .storageKey("secret-" + token).sentDate(NOW.minusSeconds(3600)).expirationDate(expiresAt)
+                .ownerId(7L).build();
+    }
 
-        assertThat(this.service.list(KEYCLOAK_ID, null).get(0).tags()).isEmpty();
+    @Test
+    void summariesCarryTheirTagsSortedIgnoringCase() {
+        ownerHas(fileWithId(1L, "a", NOW.plusSeconds(1)), fileWithId(2L, "b", NOW.plusSeconds(1)));
+        given(this.tags.labelsByFile(any())).willReturn(Map.of(1L, List.of("alpha", "Beta")));
+
+        List<FileSummary> result = this.service.list(KEYCLOAK_ID, null, null);
+
+        assertThat(result).extracting(FileSummary::tags)
+                .containsExactly(List.of("alpha", "Beta"), List.of());
+        verify(this.tags, times(1)).labelsByFile(any());
+    }
+
+    @Test
+    void theTagFilterIgnoresCase() {
+        ownerHas(fileWithId(1L, "a", NOW.plusSeconds(1)), fileWithId(2L, "b", NOW.plusSeconds(1)));
+        given(this.tags.labelsByFile(any())).willReturn(Map.of(1L, List.of("factures")));
+
+        assertThat(this.service.list(KEYCLOAK_ID, null, "FACTURES")).extracting(FileSummary::token)
+                .containsExactly("a");
+    }
+
+    @Test
+    void theTagFilterCombinesWithStatus() {
+        ownerHas(fileWithId(1L, "live", NOW.plusSeconds(1)), fileWithId(2L, "dead", NOW.minusSeconds(1)),
+                fileWithId(3L, "deadOther", NOW.minusSeconds(1)));
+        given(this.tags.labelsByFile(any())).willReturn(
+                Map.of(1L, List.of("x"), 2L, List.of("x"), 3L, List.of("y")));
+
+        assertThat(this.service.list(KEYCLOAK_ID, "expired", "x")).extracting(FileSummary::token)
+                .containsExactly("dead");
+    }
+
+    @Test
+    void anUnknownTagGivesAnEmptyList() {
+        ownerHas(fileWithId(1L, "a", NOW.plusSeconds(1)));
+        given(this.tags.labelsByFile(any())).willReturn(Map.of(1L, List.of("x")));
+
+        assertThat(this.service.list(KEYCLOAK_ID, null, "nope")).isEmpty();
+    }
+
+    @Test
+    void anEmptyTagMeansNoFilter() {
+        ownerHas(fileWithId(1L, "a", NOW.plusSeconds(1)));
+
+        assertThat(this.service.list(KEYCLOAK_ID, null, "")).hasSize(1);
+    }
+
+    @Test
+    void tagsOfAnUnknownUserIsEmptyWithoutCreatingAnAccount() {
+        given(this.users.findByKeycloakId(KEYCLOAK_ID)).willReturn(Optional.empty());
+
+        assertThat(this.service.tags(KEYCLOAK_ID)).isEmpty();
+        verify(this.users, never()).createIfAbsent(any());
+        verifyNoInteractions(this.tags);
+    }
+
+    @Test
+    void tagsListsTheLabelsOfTheUser() {
+        given(this.users.findByKeycloakId(KEYCLOAK_ID))
+                .willReturn(Optional.of(new UserAccount(7L, KEYCLOAK_ID, null, NOW)));
+        given(this.tags.labelsOf(7L)).willReturn(List.of("a", "B"));
+
+        assertThat(this.service.tags(KEYCLOAK_ID)).containsExactly("a", "B");
     }
 
     @Test
     void unknownUserGetsAnEmptyListWithoutCreatingAnAccount() {
         given(this.users.findByKeycloakId(KEYCLOAK_ID)).willReturn(Optional.empty());
 
-        assertThat(this.service.list(KEYCLOAK_ID, null)).isEmpty();
+        assertThat(this.service.list(KEYCLOAK_ID, null, null)).isEmpty();
 
         verify(this.users, never()).createIfAbsent(any());
     }
 
     @Test
     void anUnknownStatusIsRejected() {
-        assertThatThrownBy(() -> this.service.list(KEYCLOAK_ID, "recent"))
+        assertThatThrownBy(() -> this.service.list(KEYCLOAK_ID, "recent", null))
                 .isInstanceOf(MyFilesExceptions.InvalidStatus.class);
     }
 
@@ -239,6 +315,109 @@ class MyFilesServiceUnitTests {
 
         verify(this.files).deleteOwnedFile("purged", 7L);
         verifyNoInteractions(this.storage, this.pendingDeletions);
+    }
+
+    @Test
+    void replacingTagsOnAFileTheCallerDoesNotOwnIsUnknown() {
+        callerIs7();
+        FileData foreign = fileOwnedBy("foreign", 8L);
+        given(this.files.findByToken("foreign")).willReturn(Optional.of(foreign));
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "foreign", List.of("x")))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verifyNoInteractions(this.tags);
+    }
+
+    @Test
+    void replacingTagsOnAnAnonymousFileIsUnknown() {
+        callerIs7();
+        FileData anonymous = fileOwnedBy("anon", null);
+        given(this.files.findByToken("anon")).willReturn(Optional.of(anonymous));
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "anon", List.of("x")))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verifyNoInteractions(this.tags);
+    }
+
+    @Test
+    void replacingTagsAsAnUnknownUserIsUnknown() {
+        given(this.users.findByKeycloakId(KEYCLOAK_ID)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "any", List.of()))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verifyNoInteractions(this.tags);
+    }
+
+    @Test
+    void replacingTagsAppliesCleanedLabelsForTheOwnerAndReturnsTheFreshOnes() {
+        callerIs7();
+        FileData mine = file("mine", NOW.plusSeconds(1), null);
+        given(this.files.findByToken("mine")).willReturn(Optional.of(mine));
+        given(this.files.lockById(1L)).willReturn(Optional.of(1));
+        given(this.tags.findOrCreate(7L, "a")).willReturn(11L);
+        given(this.tags.labelsByFile(List.of(1L))).willReturn(Map.of(1L, List.of("a")));
+
+        FileSummary result = this.service.replaceTags(KEYCLOAK_ID, "mine", List.of(" a ", "A"));
+
+        verify(this.tags).replaceLinks(1L, List.of(11L));
+        assertThat(result.tags()).containsExactly("a");
+        assertThat(result.token()).isEqualTo("mine");
+    }
+
+    @Test
+    void replacingTagsWithNullRemovesThemAll() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+        given(this.files.lockById(1L)).willReturn(Optional.of(1));
+
+        FileSummary result = this.service.replaceTags(KEYCLOAK_ID, "mine", null);
+
+        verify(this.tags).replaceLinks(1L, List.of());
+        assertThat(result.tags()).isEmpty();
+    }
+
+    @Test
+    void replacingTagsRefusesInvalidLabelsAfterTheOwnershipCheck() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "mine", List.of("a,b")))
+                .isInstanceOf(TagExceptions.Invalid.class);
+
+        verify(this.tags, never()).replaceLinks(any(Long.class), any());
+    }
+
+    @Test
+    void replacingTagsOnAFileDeletedMeanwhileIsUnknown() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+        given(this.files.lockById(1L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "mine", List.of("a")))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verify(this.tags, never()).findOrCreate(any(Long.class), any());
+        verify(this.tags, never()).replaceLinks(any(Long.class), any());
+        verify(this.transactionManager).rollback(any());
+    }
+
+    @Test
+    void theFileIsLockedBeforeItsTagsAreTouched() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+        given(this.files.lockById(1L)).willReturn(Optional.of(1));
+        given(this.tags.findOrCreate(7L, "a")).willReturn(11L);
+
+        this.service.replaceTags(KEYCLOAK_ID, "mine", List.of("a"));
+
+        InOrder order = inOrder(this.transactionManager, this.files, this.tags);
+        order.verify(this.transactionManager).getTransaction(any());
+        order.verify(this.files).lockById(1L);
+        order.verify(this.tags).findOrCreate(7L, "a");
+        order.verify(this.tags).replaceLinks(1L, List.of(11L));
     }
 
 }

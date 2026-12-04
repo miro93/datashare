@@ -69,8 +69,19 @@ function goHome(): void {
 }
 
 @media (max-width: 640px) {
+  /* Faute de place, les boutons passent sous le logo, alignés à droite, plutôt que de le recouvrir. */
+  .ds-header__inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
   .ds-brand {
+    flex: 1 0 auto;
     font-size: 28px;
+  }
+
+  .ds-header__actions {
+    margin-left: auto;
   }
 
   /* Faute de place : l'email est masqué sur mobile. */

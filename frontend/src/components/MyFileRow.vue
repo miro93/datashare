@@ -7,6 +7,18 @@
         {{ formatSize(file.size) }} · envoyé le {{ formatSentDate(file.uploadedAt) }} ·
         <span :class="{ 'ds-row__expired': expired }">{{ expired ? 'Expiré' : expiryShort(file.expiresAt) }}</span>
       </p>
+      <ul v-if="file.tags.length" class="ds-row__tags" data-testid="tags">
+        <li v-for="tag in file.tags" :key="tag">
+          <button
+            type="button"
+            class="ds-row__tag ds-focusable"
+            :aria-label="`Filtrer sur le tag ${tag}`"
+            @click="emit('select-tag', tag)"
+          >
+            {{ tag }}
+          </button>
+        </li>
+      </ul>
     </div>
 
     <ion-icon
@@ -21,6 +33,16 @@
     <p v-if="expired" class="ds-row__gone">Ce fichier a expiré, il n'est plus stocké chez nous</p>
 
     <div class="ds-row__actions">
+      <button
+        type="button"
+        class="ds-row__action ds-focusable"
+        data-testid="edit-tags"
+        :aria-label="`Tags de ${file.name}`"
+        @click="emit('edit-tags')"
+      >
+        <ion-icon :icon="pricetagOutline" aria-hidden="true" />
+        Tags
+      </button>
       <button
         type="button"
         class="ds-row__action ds-focusable"
@@ -57,7 +79,13 @@
 
 <script setup lang="ts">
 import { actionSheetController, alertController, IonIcon } from '@ionic/vue';
-import { arrowForwardOutline, ellipsisVertical, lockClosedOutline, trashOutline } from 'ionicons/icons';
+import {
+  arrowForwardOutline,
+  ellipsisVertical,
+  lockClosedOutline,
+  pricetagOutline,
+  trashOutline,
+} from 'ionicons/icons';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -66,7 +94,7 @@ import fileImage from '@/assets/file-image.svg';
 import { expiryShort, formatSentDate, formatSize } from '@/utils/format';
 
 const props = defineProps<{ file: FileSummary }>();
-const emit = defineEmits<{ delete: [] }>();
+const emit = defineEmits<{ delete: []; 'select-tag': [tag: string]; 'edit-tags': [] }>();
 
 const router = useRouter();
 
@@ -93,6 +121,7 @@ async function openActions(): Promise<void> {
     header: props.file.name,
     buttons: [
       ...(expired.value ? [] : [{ text: 'Accéder', role: 'open', icon: arrowForwardOutline }]),
+      { text: 'Modifier les tags', role: 'edit-tags', icon: pricetagOutline },
       { text: 'Supprimer', role: 'destructive', icon: trashOutline },
       { text: 'Annuler', role: 'cancel' },
     ],
@@ -100,6 +129,7 @@ async function openActions(): Promise<void> {
   await sheet.present();
   const { role } = await sheet.onDidDismiss();
   if (role === 'open') await router.push(downloadPath.value);
+  else if (role === 'edit-tags') emit('edit-tags');
   else if (role === 'destructive') await confirmDelete();
 }
 </script>
@@ -145,6 +175,38 @@ async function openActions(): Promise<void> {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #5f5a56;
+}
+
+.ds-row__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-row__tags > li {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Même pastille que la saisie de tags (TagInput). */
+.ds-row__tag {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ba681f;
+  background: rgba(255, 129, 45, 0.06);
+  border: 1px solid rgba(205, 94, 20, 0.5);
+  border-radius: 999px;
+  cursor: pointer;
 }
 
 .ds-row__expired {

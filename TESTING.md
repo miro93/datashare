@@ -42,6 +42,12 @@ navigateur (hachage, propriétaire en base) renvoie à son test d'intégration b
 | US06 | Un utilisateur ne supprime que ses propres fichiers | intégration : `anotherUserCannotDeleteIt`, `anAnonymousFileCannotBeDeleted` |
 | US07 | Un visiteur non connecté dépose un fichier et obtient un lien | `un visiteur dépose un fichier puis le télécharge par le lien obtenu` |
 | US07 | Le fichier anonyme n'est lié à aucun utilisateur | intégration : `anAnonymousUploadReturnsTheDownloadLink` |
+| US08 | Un utilisateur connecté ajoute des tags à son dépôt, les retrouve dans Mon espace et filtre la liste par tag | `un utilisateur dépose un fichier avec des tags puis filtre Mon espace par tag` (filtre par une pastille puis par la liste « Tous les tags ») |
+| US08 | Les tags d'un fichier se modifient depuis Mon espace ; un tag qui n'est plus porté disparaît du filtre | `un utilisateur modifie les tags d’un fichier et le tag retiré disparaît du filtre` (bouton « Tags » sur ordinateur, menu « ⋮ » sur mobile) |
+| US08 | Les tags sont réservés aux utilisateurs connectés | `un visiteur ne voit pas le champ des tags au dépôt` ; intégration : `FileControllerTests.anAnonymousUploadWithTagsIsRefused` |
+| US08 | Un tag est unique par utilisateur sans tenir compte de la casse ; la première écriture est gardée | intégration : `TagRepositoryTests.sameLabelInAnotherCaseReusesTheFirstSpelling`, `TagRepositoryTests.twoUsersHaveSeparateTags`, `MyFilesControllerTests.aTagReusedInAnotherCaseKeepsTheFirstSpelling`, `MyFilesControllerTests.theTagFilterIgnoresCase` |
+| US08 | Un tag porté par aucun fichier est supprimé | intégration : `TagRepositoryTests.aTagWithoutFilesIsDeleted`, `TagRepositoryTests.deletingTheFileDeletesItsOrphanTags`, `TagRepositoryTests.deletingTheAccountDeletesItsTags` |
+| US08 | Un tag fait au plus 30 caractères et ne contient pas de virgule ; un fichier porte au plus 20 tags | unitaires : `TagLabelsUnitTests.countsCodePointsNotUtf16Units`, `TagLabelsUnitTests.refusesACommaInALabel`, `TagLabelsUnitTests.refusesMoreThanTwentyTags` ; intégration : `FileControllerTests.aSingleValueWithACommaIsRefused`, `MyFilesControllerTests.invalidTagsAreRefused` |
 | US09 | Le mot de passe est exigé au téléchargement | `un fichier protégé exige son mot de passe` |
 | US09 | Le mot de passe est stocké haché | intégration : `passwordAndLifetimeAreApplied` |
 | US09 | Minimum 6 caractères | intégration : `aPasswordUnderSixCharactersIsAValidationError` |
