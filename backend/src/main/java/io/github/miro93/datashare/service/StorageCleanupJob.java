@@ -33,16 +33,28 @@ public class StorageCleanupJob {
     @Scheduled(fixedDelayString = "${app.storage.cleanup-interval}",
             initialDelayString = "${app.storage.cleanup-interval}")
     public void run() {
-        if (!this.enabled) {
-            return;
+        if (this.enabled) {
+            drainQueue();
         }
+    }
+
+    /**
+     * Vide la file par lots, sans tenir compte de app.storage.cleanup-enabled : la purge quotidienne
+     * l'appelle juste après avoir mis des clés en file.
+     *
+     * @return le nombre d'objets supprimés du stockage
+     */
+    public int drainQueue() {
+        int total = 0;
         int removed;
         do {
             removed = pendingDeletions.removeProcessed(this::deleteFromStorage, BATCH_SIZE);
+            total += removed;
             if (removed > 0) {
                 log.info("{} objet(s) supprimé(s) du stockage", removed);
             }
         } while (removed == BATCH_SIZE);
+        return total;
     }
 
     /**

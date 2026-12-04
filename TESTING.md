@@ -51,6 +51,10 @@ navigateur (hachage, propriétaire en base) renvoie à son test d'intégration b
 | US09 | Le mot de passe est exigé au téléchargement | `un fichier protégé exige son mot de passe` |
 | US09 | Le mot de passe est stocké haché | intégration : `passwordAndLifetimeAreApplied` |
 | US09 | Minimum 6 caractères | intégration : `aPasswordUnderSixCharactersIsAValidationError` |
+| US10 | Une tâche planifiée purge chaque jour les fichiers expirés | intégration : `ExpiredFilePurgeJobTests.purgeRemovesExpiredContentEndToEnd` ; unitaires : `ExpiredFilePurgeJobUnitTests.purgesEveryBatchUntilFewerThanTheBatchSize` |
+| US10 | À l'expiration, le fichier et ses données sont supprimés ; un fichier d'utilisateur reste dans son historique sans contenu | intégration : `ExpiredFileRepositoryTests.anExpiredAnonymousFileIsDeletedAndItsKeyQueued`, `ExpiredFileRepositoryTests.anExpiredOwnedFileIsMarkedAndItsKeyQueued` |
+| US10 | Un fichier non expiré n'est jamais purgé ; un échec du stockage est retenté | intégration : `ExpiredFileRepositoryTests.aFileNotYetExpiredIsUntouched`, `ExpiredFilePurgeJobTests.aStorageFailureKeepsTheKeyQueued` |
+| US10 | Durée de 1 à 7 jours, 7 par défaut, validée côté serveur | `un visiteur dépose un fichier puis le télécharge par le lien obtenu` ; intégration : `FileControllerTests.passwordAndLifetimeAreApplied`, `FileControllerTests.theLifetimeIsLimitedToSevenDays` ; unitaire : `UploadFileServiceUnitTests.anAnonymousUploadIsStoredWithTheDefaults` |
 
 Un test est accepté s'il passe en local et en CI ; une pull request n'est fusionnée que si
 tous les niveaux sont verts.
