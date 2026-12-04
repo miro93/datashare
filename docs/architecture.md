@@ -96,7 +96,8 @@ Une tâche planifiée dans l'API s'exécute chaque jour :
 - fichier déposé anonymement : le contenu et les métadonnées sont supprimés.
 
 Entre l'expiration et le passage de la purge, l'API refuse déjà le téléchargement en
-comparant la date d'expiration à l'heure courante.
+comparant la date d'expiration à l'heure courante. La purge traite les lignes par lots de
+100 et une clé de stockage dont la suppression échoue reste en file pour le passage suivant.
 
 ## 5. Points d'attention
 
