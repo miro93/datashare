@@ -172,6 +172,12 @@ function chooseTag(): void {
 /** Clic sur une pastille : ce tag devient le filtre. */
 function selectTag(label: string): void {
   if (label === tag.value) return;
+  if (!tagLabels.value.some((known) => sameTag(known, label))) {
+    // Liste des tags en retard (tag posé ailleurs) : le tag est ajouté pour que le filtre l'affiche,
+    // puis la liste est rechargée dans l'ordre du serveur.
+    tagLabels.value = [...tagLabels.value, label];
+    void loadTags();
+  }
   tag.value = label;
   chooseTag();
 }
@@ -185,6 +191,7 @@ async function remove(file: FileSummary): Promise<void> {
   try {
     await deleteFile(file.token);
     drop(file);
+    await refreshTagFilter();
   } catch (error) {
     switch (kindOf(error)) {
       case 'session-expired':
@@ -192,6 +199,8 @@ async function remove(file: FileSummary): Promise<void> {
       case 'unknown':
         // Déjà supprimé ailleurs (autre appareil, autre onglet) : la ligne n'a plus lieu d'être.
         drop(file);
+        // Avant le message : un rechargement de la liste efface le message affiché.
+        await refreshTagFilter();
         notice.value = { tone: 'info', text: 'Ce fichier avait déjà été supprimé.' };
         break;
       default:
@@ -203,9 +212,18 @@ async function remove(file: FileSummary): Promise<void> {
   }
 }
 
+/** Rôles de fermeture qui portent le résultat de l'envoi : les seuls acceptés pendant l'enregistrement. */
+const EDITOR_RESULTS = ['saved', 'unknown', 'session-expired'];
+
 async function editTags(file: FileSummary): Promise<void> {
   notice.value = null;
-  const modal = await modalController.create({ component: TagsEditor, componentProps: { file } });
+  let saving = false;
+  const modal = await modalController.create({
+    component: TagsEditor,
+    componentProps: { file, onSaving: (value: boolean) => (saving = value) },
+    // Pendant l'envoi, ni le fond, ni Échap, ni le geste ne ferment la fenêtre : la réponse serait perdue.
+    canDismiss: async (_data?: unknown, role?: string) => !saving || EDITOR_RESULTS.includes(role ?? ''),
+  });
   await modal.present();
   const { data, role } = await modal.onDidDismiss<FileSummary>();
   switch (role) {
@@ -213,6 +231,7 @@ async function editTags(file: FileSummary): Promise<void> {
       return afterTagsSaved(data!);
     case 'unknown':
       drop(file);
+      await refreshTagFilter();
       notice.value = { tone: 'info', text: 'Ce fichier avait déjà été supprimé.' };
       return;
     case 'session-expired':
@@ -222,17 +241,27 @@ async function editTags(file: FileSummary): Promise<void> {
 
 async function afterTagsSaved(saved: FileSummary): Promise<void> {
   files.value = files.value.map((f) => (f.token === saved.token ? saved : f));
+  const current = await refreshTagFilter();
+  if (current && !saved.tags.some((label) => sameTag(label, current))) drop(saved);
+}
+
+/**
+ * Recharge la liste des tags après un changement (tags modifiés, fichier supprimé). Si le tag filtré
+ * n'existe plus, on revient à « Tous les tags » plutôt qu'une liste vide trompeuse.
+ *
+ * @returns le tag encore filtré, dans l'écriture du serveur ; null sans filtre ou après retour à « Tous les tags »
+ */
+async function refreshTagFilter(): Promise<string | null> {
   await loadTags();
-  if (!tag.value) return;
+  if (!tag.value) return null;
   const current = tagLabels.value.find((label) => sameTag(label, tag.value));
   if (!current) {
-    // Le tag filtré n'existe plus : on revient à « Tous les tags » plutôt qu'une liste vide trompeuse.
     tag.value = '';
     await load();
-    return;
+    return null;
   }
   tag.value = current;
-  if (!saved.tags.some((label) => sameTag(label, current))) drop(saved);
+  return current;
 }
 
 // Ionic garde la page en mémoire : la liste est rechargée à chaque retour sur la page.

@@ -364,7 +364,9 @@ describe('MyFilesPage', () => {
 
       await editTags(wrapper, 1, 'cancel');
 
-      expect(overlays.modal).toHaveBeenCalledExactlyOnceWith({ component: TagsEditor, componentProps: { file: SONG } });
+      expect(overlays.modal).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ component: TagsEditor, componentProps: expect.objectContaining({ file: SONG }) }),
+      );
       expect(rowNames(wrapper)).toEqual(['IMG_9210.jpg', 'compo2.mp3']);
       expect(api.listTags).toHaveBeenCalledOnce();
     });
@@ -420,6 +422,87 @@ describe('MyFilesPage', () => {
 
       expect(rowNames(wrapper)).toEqual(['compo2.mp3']);
       expect(wrapper.get('[role="status"]').text()).toBe('Ce fichier avait déjà été supprimé.');
+    });
+
+    test('revient à « Tous les tags » quand le seul fichier du tag filtré est supprimé', async () => {
+      api.listFiles.mockResolvedValueOnce([PHOTO_FACTURES, SONG]).mockResolvedValueOnce([PHOTO_FACTURES]);
+      api.listFiles.mockResolvedValueOnce([SONG]);
+      api.listTags.mockResolvedValueOnce(['factures', 'perso']).mockResolvedValueOnce(['perso']);
+      api.deleteFile.mockResolvedValue(undefined);
+      const wrapper = await mountPage();
+      await tagFilter(wrapper).setValue('factures');
+      await flushPromises();
+
+      await confirmDeletion(wrapper, 0);
+
+      expect(tagFilter(wrapper).element.value).toBe('');
+      expect(tagOptions(wrapper)).toEqual(['Tous les tags', 'perso']);
+      expect(api.listFiles).toHaveBeenLastCalledWith('active');
+      expect(rowNames(wrapper)).toEqual(['compo2.mp3']);
+    });
+
+    test('met à jour la liste des tags quand le fichier avait déjà été supprimé', async () => {
+      api.listFiles.mockResolvedValueOnce([PHOTO_FACTURES, SONG]).mockResolvedValueOnce([PHOTO_FACTURES]);
+      api.listFiles.mockResolvedValueOnce([SONG]);
+      api.listTags.mockResolvedValueOnce(['factures', 'perso']).mockResolvedValueOnce(['perso']);
+      api.deleteFile.mockRejectedValue(new MyFilesError('unknown'));
+      const wrapper = await mountPage();
+      await tagFilter(wrapper).setValue('factures');
+      await flushPromises();
+
+      await confirmDeletion(wrapper, 0);
+
+      expect(tagFilter(wrapper).element.value).toBe('');
+      expect(tagOptions(wrapper)).toEqual(['Tous les tags', 'perso']);
+      expect(wrapper.get('[role="status"]').text()).toBe('Ce fichier avait déjà été supprimé.');
+    });
+
+    test('met à jour la liste des tags quand la fenêtre signale un fichier disparu', async () => {
+      api.listFiles.mockResolvedValueOnce([PHOTO_FACTURES, SONG]).mockResolvedValueOnce([PHOTO_FACTURES]);
+      api.listFiles.mockResolvedValueOnce([SONG]);
+      api.listTags.mockResolvedValueOnce(['factures', 'perso']).mockResolvedValueOnce(['perso']);
+      const wrapper = await mountPage();
+      await tagFilter(wrapper).setValue('factures');
+      await flushPromises();
+
+      await editTags(wrapper, 0, 'unknown');
+
+      expect(tagFilter(wrapper).element.value).toBe('');
+      expect(tagOptions(wrapper)).toEqual(['Tous les tags', 'perso']);
+      expect(wrapper.get('[role="status"]').text()).toBe('Ce fichier avait déjà été supprimé.');
+    });
+
+    test('la fenêtre ne se ferme pas (fond, Échap, geste) pendant l’enregistrement', async () => {
+      api.listFiles.mockResolvedValue([PHOTO]);
+      const wrapper = await mountPage();
+      await editTags(wrapper, 0, 'cancel');
+      const options = overlays.modal.mock.calls[0][0];
+      const canDismiss = (role: string) => options.canDismiss(undefined, role);
+
+      expect(await canDismiss('backdrop')).toBe(true);
+      options.componentProps.onSaving(true);
+      expect(await canDismiss('backdrop')).toBe(false);
+      expect(await canDismiss('gesture')).toBe(false);
+      expect(await canDismiss('cancel')).toBe(false);
+      // Le résultat de l'envoi, lui, ferme la fenêtre.
+      expect(await canDismiss('saved')).toBe(true);
+      expect(await canDismiss('unknown')).toBe(true);
+      expect(await canDismiss('session-expired')).toBe(true);
+      options.componentProps.onSaving(false);
+      expect(await canDismiss('gesture')).toBe(true);
+    });
+
+    test('ajoute au filtre le tag d’une pastille absent de la liste', async () => {
+      api.listFiles.mockResolvedValue([PHOTO_FACTURES]);
+      api.listTags.mockResolvedValueOnce(['perso']).mockResolvedValueOnce(['factures', 'perso']);
+      const wrapper = await mountPage();
+
+      await wrapper.get('button[aria-label="Filtrer sur le tag factures"]').trigger('click');
+      await flushPromises();
+
+      expect(tagFilter(wrapper).element.value).toBe('factures');
+      expect(tagOptions(wrapper)).toEqual(['Tous les tags', 'factures', 'perso']);
+      expect(api.listFiles).toHaveBeenLastCalledWith('active', 'factures');
     });
 
     test('quitte la page pour une session expirée signalée par la fenêtre', async () => {

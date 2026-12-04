@@ -65,12 +65,12 @@ describe('TagsEditor', () => {
   test("n'enregistre pas quand le texte tapé est refusé", async () => {
     const wrapper = mountEditor();
 
-    await wrapper.get('input').setValue('a,b');
+    await wrapper.get('input').setValue('x'.repeat(31));
     await button(wrapper, 'Enregistrer').trigger('click');
     await flushPromises();
 
     expect(api.updateTags).not.toHaveBeenCalled();
-    expect(wrapper.get('[role="alert"]').text()).toBe('Un tag ne peut pas contenir de virgule');
+    expect(wrapper.get('[role="alert"]').text()).toBe('Un tag ne peut pas dépasser 30 caractères');
   });
 
   test('désactive la saisie et les boutons pendant l’enregistrement', async () => {
@@ -87,6 +87,16 @@ describe('TagsEditor', () => {
 
     answer(SONG);
     await flushPromises();
+  });
+
+  test('signale le début et la fin de l’enregistrement à la page', async () => {
+    api.updateTags.mockRejectedValue(new MyFilesError('failed'));
+    const wrapper = mountEditor();
+
+    await button(wrapper, 'Enregistrer').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.emitted('saving')).toEqual([[true], [false]]);
   });
 
   test('reste ouverte avec un message quand l’enregistrement échoue', async () => {

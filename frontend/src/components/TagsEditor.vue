@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { IonContent, modalController } from '@ionic/vue';
-import { ref, useTemplateRef } from 'vue';
+import { ref, useTemplateRef, watch } from 'vue';
 
 import { MyFilesError, updateTags, type FileSummary } from '@/api/myFiles';
 import AppCallout from '@/components/AppCallout.vue';
@@ -28,14 +28,18 @@ import TagInput from '@/components/TagInput.vue';
 /**
  * Contenu de la fenêtre « Tags de <nom> », ouverte par modalController.
  * Rôles de fermeture : « saved » (avec le fichier à jour), « cancel », « unknown » (fichier disparu)
- * et « session-expired » ; la page décide de la suite.
+ * et « session-expired » ; la page décide de la suite. L'événement « saving » signale le début et la fin
+ * de l'envoi : la page empêche alors de fermer la fenêtre autrement que par son résultat.
  */
 const props = defineProps<{ file: FileSummary }>();
+const emit = defineEmits<{ saving: [saving: boolean] }>();
 
 const tags = ref<string[]>([...props.file.tags]);
 const saving = ref(false);
 const failed = ref(false);
 const input = useTemplateRef<InstanceType<typeof TagInput>>('input');
+
+watch(saving, (value) => emit('saving', value));
 
 function cancel(): void {
   void modalController.dismiss(undefined, 'cancel');
