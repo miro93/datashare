@@ -106,7 +106,7 @@ paths:
             default: active
         - name: tag
           in: query
-          description: Ne renvoie que les fichiers portant ce tag
+          description: "Ne renvoie que les fichiers portant ce tag. Pas encore pris en compte (US08) : ignoré pour l'instant."
           schema:
             type: string
             maxLength: 30
