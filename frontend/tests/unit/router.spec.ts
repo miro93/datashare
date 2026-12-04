@@ -48,4 +48,11 @@ describe('router', () => {
     expect(mocks.login).not.toHaveBeenCalled();
     expect(router.currentRoute.value.fullPath).toBe('/mon-espace');
   });
+
+  test("reste sur l'accueil quand Keycloak ne peut pas être ouvert", async () => {
+    mocks.login.mockRejectedValueOnce(new Error('Keycloak injoignable'));
+    await router.push('/mon-espace');
+    expect(mocks.login).toHaveBeenCalledWith('/mon-espace');
+    expect(router.currentRoute.value.fullPath).toBe('/');
+  });
 });

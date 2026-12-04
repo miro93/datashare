@@ -40,8 +40,13 @@ router.beforeEach(async (to) => {
   if (useAuth().state.authenticated) return true;
   // Apps natives : pas de retour à une page précise après la connexion, on reste sur l'accueil.
   if (Capacitor.isNativePlatform()) return '/';
-  await login(to.fullPath);
-  return false;
+  try {
+    await login(to.fullPath);
+    return false;
+  } catch {
+    // Keycloak injoignable : on reste sur l'accueil plutôt que de laisser la navigation en erreur.
+    return '/';
+  }
 });
 
 export default router;
