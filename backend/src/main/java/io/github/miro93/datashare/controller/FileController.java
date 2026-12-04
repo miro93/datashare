@@ -6,6 +6,7 @@ import io.github.miro93.datashare.dto.UploadFileRequest;
 import io.github.miro93.datashare.service.MyFilesService;
 import io.github.miro93.datashare.service.UploadFileService;
 import io.github.miro93.datashare.validation.ValidationRuntimeHints;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.ImportRuntimeHints;
@@ -40,14 +41,19 @@ public class FileController {
     /**
      * Dépôt d'un fichier, avec ou sans compte : sans JWT, le fichier n'a pas de propriétaire.
      * L'identité vient du JWT validé (jamais d'un paramètre de la requête).
+     * <p>
+     * Chaque valeur répétée du champ {@code tags} est un tag : les valeurs sont lues brutes, sans la
+     * conversion de Spring qui découperait « a,b » en deux tags.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     FileCreated uploadFile(@Valid @ModelAttribute UploadFileRequest uploadFileRequest,
+                           HttpServletRequest request,
                            @AuthenticationPrincipal Jwt jwt) throws IOException {
         final UUID keycloakId = jwt != null ? UUID.fromString(jwt.getSubject()) : null;
+        final String[] tags = request.getParameterValues("tags");
 
-        return uploadFileService.upload(uploadFileRequest, keycloakId);
+        return uploadFileService.upload(uploadFileRequest, tags != null ? List.of(tags) : List.of(), keycloakId);
     }
 
     /**
