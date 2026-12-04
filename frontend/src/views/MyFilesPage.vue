@@ -3,17 +3,25 @@
     <MyFilesLayout>
       <h1 class="ds-title">Mes fichiers</h1>
 
-      <div class="ds-tabs" role="group" aria-label="Filtrer les fichiers" data-testid="tabs">
-        <button
-          v-for="tab in TABS"
-          :key="tab.status"
-          type="button"
-          class="ds-tabs__tab ds-focusable"
-          :aria-pressed="status === tab.status ? 'true' : 'false'"
-          @click="choose(tab.status)"
-        >
-          {{ tab.label }}
-        </button>
+      <div class="ds-filters">
+        <div class="ds-tabs" role="group" aria-label="Filtrer les fichiers" data-testid="tabs">
+          <button
+            v-for="tab in TABS"
+            :key="tab.status"
+            type="button"
+            class="ds-tabs__tab ds-focusable"
+            :aria-pressed="status === tab.status ? 'true' : 'false'"
+            @click="choose(tab.status)"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <label class="ds-visually-hidden" :for="tagFilterId">Filtrer par tag</label>
+        <select :id="tagFilterId" v-model="tag" class="ds-tag-filter ds-focusable" @change="chooseTag">
+          <option value="">Tous les tags</option>
+          <option v-for="label in tagLabels" :key="label" :value="label">{{ label }}</option>
+        </select>
       </div>
 
       <AppCallout v-if="notice" :tone="notice.tone" :role="notice.tone === 'error' ? 'alert' : 'status'">
@@ -28,27 +36,35 @@
       </div>
 
       <div v-else-if="files.length === 0" class="ds-empty" data-testid="empty">
-        <p class="ds-state">{{ EMPTY_TEXT[status] }}</p>
+        <p class="ds-state">{{ emptyText }}</p>
         <router-link to="/" class="ds-empty__link ds-focusable">Déposer un fichier</router-link>
       </div>
 
       <ul v-else class="ds-list">
-        <MyFileRow v-for="file in files" :key="file.token" :file="file" @delete="remove(file)" />
+        <MyFileRow
+          v-for="file in files"
+          :key="file.token"
+          :file="file"
+          @delete="remove(file)"
+          @select-tag="selectTag"
+          @edit-tags="editTags(file)"
+        />
       </ul>
     </MyFilesLayout>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { IonPage, onIonViewWillEnter } from '@ionic/vue';
-import { ref, watch } from 'vue';
+import { IonPage, modalController, onIonViewWillEnter } from '@ionic/vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { deleteFile, listFiles, MyFilesError, type FileStatusFilter, type FileSummary } from '@/api/myFiles';
+import { deleteFile, listFiles, listTags, MyFilesError, type FileStatusFilter, type FileSummary } from '@/api/myFiles';
 import { forgetSession, useAuth } from '@/auth/auth';
 import AppCallout from '@/components/AppCallout.vue';
 import MyFileRow from '@/components/MyFileRow.vue';
 import MyFilesLayout from '@/components/MyFilesLayout.vue';
+import TagsEditor from '@/components/TagsEditor.vue';
 
 const TABS: { status: FileStatusFilter; label: string }[] = [
   { status: 'all', label: 'Tous' },
@@ -66,12 +82,22 @@ const router = useRouter();
 const { state: auth } = useAuth();
 
 const status = ref<FileStatusFilter>('active');
+/** Tag filtré ; chaîne vide pour « Tous les tags ». */
+const tag = ref('');
+const tagLabels = ref<string[]>([]);
+const tagFilterId = useId();
 const files = ref<FileSummary[]>([]);
 const loading = ref(false);
 const loadError = ref(false);
 const notice = ref<{ tone: 'info' | 'error'; text: string } | null>(null);
 
-/** Numéro du dernier chargement : la réponse d'un onglet quitté entre-temps est ignorée. */
+const emptyText = computed(() =>
+  tag.value ? `${EMPTY_TEXT[status.value]} avec le tag « ${tag.value} »` : EMPTY_TEXT[status.value],
+);
+
+const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Numéro du dernier chargement : la réponse d'un onglet ou d'un tag quitté entre-temps est ignorée. */
 let lastLoad = 0;
 
 const kindOf = (error: unknown) => (error instanceof MyFilesError ? error.kind : 'failed');
@@ -107,7 +133,7 @@ async function load(): Promise<void> {
   loadError.value = false;
   notice.value = null;
   try {
-    const result = await listFiles(status.value);
+    const result = await (tag.value ? listFiles(status.value, tag.value) : listFiles(status.value));
     if (current !== lastLoad) return;
     files.value = result;
   } catch (error) {
@@ -127,6 +153,27 @@ function choose(next: FileStatusFilter): void {
   status.value = next;
   notice.value = null;
   void load();
+}
+
+/** Remplit la liste « Tous les tags ». En cas d'échec, la liste précédente est gardée : le filtre reste utilisable. */
+async function loadTags(): Promise<void> {
+  try {
+    tagLabels.value = await listTags();
+  } catch {
+    // La liste des fichiers signale déjà une session expirée ou une panne ; rien à ajouter ici.
+  }
+}
+
+function chooseTag(): void {
+  notice.value = null;
+  void load();
+}
+
+/** Clic sur une pastille : ce tag devient le filtre. */
+function selectTag(label: string): void {
+  if (label === tag.value) return;
+  tag.value = label;
+  chooseTag();
 }
 
 function drop(file: FileSummary): void {
@@ -156,8 +203,43 @@ async function remove(file: FileSummary): Promise<void> {
   }
 }
 
+async function editTags(file: FileSummary): Promise<void> {
+  notice.value = null;
+  const modal = await modalController.create({ component: TagsEditor, componentProps: { file } });
+  await modal.present();
+  const { data, role } = await modal.onDidDismiss<FileSummary>();
+  switch (role) {
+    case 'saved':
+      return afterTagsSaved(data!);
+    case 'unknown':
+      drop(file);
+      notice.value = { tone: 'info', text: 'Ce fichier avait déjà été supprimé.' };
+      return;
+    case 'session-expired':
+      return leaveExpiredSession();
+  }
+}
+
+async function afterTagsSaved(saved: FileSummary): Promise<void> {
+  files.value = files.value.map((f) => (f.token === saved.token ? saved : f));
+  await loadTags();
+  if (!tag.value) return;
+  const current = tagLabels.value.find((label) => sameTag(label, tag.value));
+  if (!current) {
+    // Le tag filtré n'existe plus : on revient à « Tous les tags » plutôt qu'une liste vide trompeuse.
+    tag.value = '';
+    await load();
+    return;
+  }
+  tag.value = current;
+  if (!saved.tags.some((label) => sameTag(label, current))) drop(saved);
+}
+
 // Ionic garde la page en mémoire : la liste est rechargée à chaque retour sur la page.
-onIonViewWillEnter(() => void load());
+onIonViewWillEnter(() => {
+  void load();
+  void loadTags();
+});
 </script>
 
 <style scoped>
@@ -167,6 +249,34 @@ onIonViewWillEnter(() => void load());
   font-weight: 700;
   line-height: 32px;
   color: var(--ds-black);
+}
+
+.ds-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ds-tag-filter {
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--ds-ink);
+  background: #fff;
+  border: 1px solid #f3d6c6;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ds-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .ds-tabs {
@@ -231,6 +341,11 @@ onIonViewWillEnter(() => void load());
 
 /* Mobile : les onglets occupent toute la largeur (maquette). */
 @media (max-width: 640px) {
+  .ds-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .ds-tabs {
     display: flex;
     align-self: stretch;
