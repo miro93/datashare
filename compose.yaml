@@ -26,7 +26,7 @@ services:
     security_opt: [no-new-privileges:true]
 
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_DB: datashare
       POSTGRES_USER: ${DB_USER:?copier .env.example vers .env}
@@ -42,7 +42,7 @@ services:
       retries: 10
 
   keycloak-db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: ${KEYCLOAK_DB_USER:?}
