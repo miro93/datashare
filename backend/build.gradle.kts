@@ -63,6 +63,8 @@ val integrationTest = tasks.register<Test>("integrationTest") {
 	testClassesDirs = sourceSets.test.get().output.classesDirs
 	classpath = sourceSets.test.get().runtimeClasspath
 	useJUnitPlatform { includeTags("integration") }
+	// La tâche de nettoyage du stockage ne doit pas tourner pendant les tests.
+	systemProperty("app.storage.cleanup-enabled", "false")
 	shouldRunAfter(tasks.test)
 	finalizedBy("jacocoIntegrationTestReport")
 }
