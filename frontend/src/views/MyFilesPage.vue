@@ -41,11 +41,11 @@
 
 <script setup lang="ts">
 import { IonPage, onIonViewWillEnter } from '@ionic/vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { deleteFile, listFiles, MyFilesError, type FileStatusFilter, type FileSummary } from '@/api/myFiles';
-import { forgetSession } from '@/auth/auth';
+import { forgetSession, useAuth } from '@/auth/auth';
 import AppCallout from '@/components/AppCallout.vue';
 import MyFileRow from '@/components/MyFileRow.vue';
 import MyFilesLayout from '@/components/MyFilesLayout.vue';
@@ -63,6 +63,7 @@ const EMPTY_TEXT: Record<FileStatusFilter, string> = {
 };
 
 const router = useRouter();
+const { state: auth } = useAuth();
 
 const status = ref<FileStatusFilter>('active');
 const files = ref<FileSummary[]>([]);
@@ -75,23 +76,46 @@ let lastLoad = 0;
 
 const kindOf = (error: unknown) => (error instanceof MyFilesError ? error.kind : 'failed');
 
+/** Vrai pendant le départ pour session expirée : c'est lui qui choisit la page d'arrivée. */
+let leavingExpiredSession = false;
+
 /** Session refusée par l'API : retour à l'accueil en visiteur, avec un message, sans ouvrir Keycloak. */
 async function leaveExpiredSession(): Promise<void> {
-  await forgetSession();
-  await router.replace({ path: '/', query: { session: 'expired' } });
+  leavingExpiredSession = true;
+  try {
+    await forgetSession();
+    await router.replace({ path: '/', query: { session: 'expired' } });
+  } finally {
+    leavingExpiredSession = false;
+  }
 }
+
+// Déconnexion sans changement de page (app native) ou jeton perdu : la liste ne doit pas rester
+// affichée. Ionic garde la page en mémoire : on ne réagit que si elle est la page courante.
+watch(
+  () => auth.authenticated,
+  (authenticated) => {
+    if (authenticated || leavingExpiredSession) return;
+    if (router.currentRoute.value.name !== 'MyFiles') return;
+    void router.replace('/');
+  },
+);
 
 async function load(): Promise<void> {
   const current = ++lastLoad;
   loading.value = true;
   loadError.value = false;
+  notice.value = null;
   try {
     const result = await listFiles(status.value);
     if (current !== lastLoad) return;
     files.value = result;
   } catch (error) {
     if (current !== lastLoad) return;
-    if (kindOf(error) === 'session-expired') return leaveExpiredSession();
+    if (kindOf(error) === 'session-expired') {
+      await leaveExpiredSession();
+      return;
+    }
     loadError.value = true;
   } finally {
     if (current === lastLoad) loading.value = false;

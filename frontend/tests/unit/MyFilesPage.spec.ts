@@ -8,17 +8,25 @@ import MyFilesPage from '@/views/MyFilesPage.vue';
 const api = vi.hoisted(() => ({ listFiles: vi.fn(), deleteFile: vi.fn() }));
 vi.mock('@/api/myFiles', async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }));
 
-const auth = vi.hoisted(() => ({ forgetSession: vi.fn() }));
-vi.mock('@/auth/auth', () => auth);
+const auth = vi.hoisted(() => ({ forgetSession: vi.fn(), state: { authenticated: true } }));
+vi.mock('@/auth/auth', async () => {
+  const { reactive } = await import('vue');
+  const state = reactive(auth.state);
+  auth.state = state;
+  return { forgetSession: auth.forgetSession, useAuth: () => ({ state }) };
+});
 
-const overlays = vi.hoisted(() => ({ alert: vi.fn() }));
+const overlays = vi.hoisted(() => ({ alert: vi.fn(), enter: (): void => undefined }));
 vi.mock('@ionic/vue', async (importOriginal) => {
   const { onMounted: mounted } = await import('vue');
   return {
     ...(await importOriginal<object>()),
     alertController: { create: overlays.alert },
     // Hors de ion-router-outlet, l'entrée dans la page correspond au montage.
-    onIonViewWillEnter: (hook: () => void) => mounted(hook),
+    onIonViewWillEnter: (hook: () => void) => {
+      overlays.enter = hook;
+      mounted(hook);
+    },
   };
 });
 
@@ -63,10 +71,14 @@ beforeEach(async () => {
   api.listFiles.mockReset();
   api.deleteFile.mockReset();
   auth.forgetSession.mockReset();
+  auth.state.authenticated = true;
   overlays.alert.mockReset();
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/:path(.*)*', component: { template: '<div />' } }],
+    routes: [
+      { path: '/mon-espace', name: 'MyFiles', component: { template: '<div />' } },
+      { path: '/:path(.*)*', component: { template: '<div />' } },
+    ],
   });
   await router.push('/mon-espace');
 });
@@ -198,5 +210,52 @@ describe('MyFilesPage', () => {
     await flushPromises();
 
     expect(rowNames(wrapper)).toEqual(['vacances.mp4']);
+  });
+
+  test("revient à l'accueil quand l'utilisateur est déconnecté (déconnexion native, jeton perdu)", async () => {
+    api.listFiles.mockResolvedValue([PHOTO]);
+    const replace = vi.spyOn(router, 'replace');
+    await mountPage();
+
+    auth.state.authenticated = false;
+    await flushPromises();
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/');
+  });
+
+  test("ne quitte pas une autre page quand la déconnexion arrive alors qu'elle est en mémoire", async () => {
+    api.listFiles.mockResolvedValue([PHOTO]);
+    await mountPage();
+    await router.push('/Xk3f9aQ2LmZp7RtVw0YbNg');
+    const replace = vi.spyOn(router, 'replace');
+
+    auth.state.authenticated = false;
+    await flushPromises();
+
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  test('efface le message précédent quand on revient sur la page', async () => {
+    api.listFiles.mockResolvedValue([PHOTO, SONG]);
+    api.deleteFile.mockRejectedValue(new MyFilesError('unknown'));
+    const wrapper = await mountPage();
+    await confirmDeletion(wrapper, 0);
+    expect(wrapper.find('[role="status"]').exists()).toBe(true);
+
+    overlays.enter();
+    await flushPromises();
+
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+  });
+
+  test("une session expirée ne mène qu'à l'accueil avec le message d'expiration", async () => {
+    api.listFiles.mockRejectedValue(new MyFilesError('session-expired'));
+    auth.forgetSession.mockImplementation(async () => {
+      auth.state.authenticated = false;
+    });
+    const replace = vi.spyOn(router, 'replace');
+    await mountPage();
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith({ path: '/', query: { session: 'expired' } });
   });
 });

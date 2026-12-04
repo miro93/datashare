@@ -123,7 +123,7 @@ export async function logout(): Promise<void> {
   if (isNative()) {
     const url = keycloak.createLogoutUrl({ redirectUri: config.nativeRedirectUri });
     await onSignedOut();
-    keycloak.clearToken();
+    await keycloak.clearToken();
     await Browser.open({ url });
   } else {
     await keycloak.logout({ redirectUri: webRedirectUri() });
@@ -136,7 +136,7 @@ export async function logout(): Promise<void> {
  */
 export async function forgetSession(): Promise<void> {
   await onSignedOut();
-  keycloak.clearToken();
+  await keycloak.clearToken();
 }
 
 const publicState = readonly(state);
