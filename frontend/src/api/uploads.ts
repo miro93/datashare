@@ -14,6 +14,8 @@ export interface UploadOptions {
   /** Absent : le fichier n'est pas protégé. */
   password?: string;
   expiresInDays: number;
+  /** Réservés aux utilisateurs connectés. */
+  tags?: string[];
 }
 
 export type UploadErrorKind =
@@ -75,6 +77,7 @@ export function uploadFile(file: File, options: UploadOptions, onProgress: (perc
     form.append('file', file);
     if (options.password) form.append('password', options.password);
     form.append('expiresInDays', String(options.expiresInDays));
+    for (const tag of options.tags ?? []) form.append('tags', tag);
 
     return new Promise<FileCreated>((resolve, reject) => {
       const request = new XMLHttpRequest();

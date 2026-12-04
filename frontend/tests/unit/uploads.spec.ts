@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { UploadError, uploadFile, type FileCreated } from '@/api/uploads';
+import { UploadError, uploadFile, type FileCreated, type UploadOptions } from '@/api/uploads';
 
 vi.mock('@/config', () => ({ config: { apiUrl: 'https://datashare.test/api/v1' } }));
 
@@ -69,10 +69,7 @@ const CREATED: FileCreated = {
 const report = () => new File(['Bonjour, voici le compte rendu.'], 'compte-rendu.txt', { type: 'text/plain' });
 
 /** Lance un envoi et attend que la requête soit partie (le JWT est demandé avant). */
-async function start(
-  options = { expiresInDays: 7 } as { password?: string; expiresInDays: number },
-  onProgress = vi.fn(),
-) {
+async function start(options = { expiresInDays: 7 } as UploadOptions, onProgress = vi.fn()) {
   const handle = uploadFile(report(), options, onProgress);
   await vi.waitFor(() => expect(FakeXhr.last?.body).not.toBeNull());
   return { handle, xhr: FakeXhr.last, onProgress };
@@ -96,6 +93,18 @@ describe('uploadFile', () => {
     expect((xhr.body?.get('file') as File).name).toBe('compte-rendu.txt');
     expect(xhr.body?.get('password')).toBe('secret123');
     expect(xhr.body?.get('expiresInDays')).toBe('3');
+  });
+
+  test('ajoute un champ tags par tag', async () => {
+    const { xhr } = await start({ expiresInDays: 7, tags: ['factures', '2026'] });
+
+    expect(xhr.body?.getAll('tags')).toEqual(['factures', '2026']);
+  });
+
+  test("n'envoie pas de champ tags sans tag", async () => {
+    const { xhr } = await start({ expiresInDays: 7 });
+
+    expect(xhr.body?.has('tags')).toBe(false);
   });
 
   test("n'envoie pas de champ password sans mot de passe", async () => {

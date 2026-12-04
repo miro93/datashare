@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { deleteFile, listFiles, MyFilesError } from '@/api/myFiles';
+import { deleteFile, listFiles, listTags, MyFilesError, updateTags } from '@/api/myFiles';
 
 vi.mock('@/config', () => ({ config: { apiUrl: 'https://datashare.test/api/v1' } }));
 
@@ -93,5 +93,52 @@ describe('deleteFile', () => {
   test('une réponse 500 devient « failed »', async () => {
     respond(500);
     await expect(deleteFile(TOKEN)).rejects.toMatchObject({ kind: 'failed' });
+  });
+});
+
+describe('listFiles avec un tag', () => {
+  test('passe le filtre de tag, encodé, dans la requête', async () => {
+    const fetchMock = respond(200, []);
+    await listFiles('active', 'factures 2026');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://datashare.test/api/v1/files?status=active&tag=factures%202026');
+  });
+
+  test('omet le tag s’il est vide', async () => {
+    const fetchMock = respond(200, []);
+    await listFiles('active', '');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://datashare.test/api/v1/files?status=active');
+  });
+});
+
+describe('listTags', () => {
+  test('liste les tags avec le jeton porteur', async () => {
+    const fetchMock = respond(200, ['a', 'b']);
+    await expect(listTags()).resolves.toEqual(['a', 'b']);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://datashare.test/api/v1/tags');
+    expect(init.headers.Authorization).toBe('Bearer jwt-123');
+  });
+});
+
+describe('updateTags', () => {
+  test('remplace les tags et renvoie le résumé', async () => {
+    const summary = { token: TOKEN, name: 'a.txt', tags: ['x'] };
+    const fetchMock = respond(200, summary);
+    await expect(updateTags(TOKEN, ['x'])).resolves.toEqual(summary);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`https://datashare.test/api/v1/files/${TOKEN}/tags`);
+    expect(init.method).toBe('PUT');
+    expect(init.headers.Authorization).toBe('Bearer jwt-123');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({ tags: ['x'] });
+  });
+
+  test.each([
+    [400, 'failed'],
+    [401, 'session-expired'],
+    [404, 'unknown'],
+  ])('une réponse %i devient « %s »', async (status, kind) => {
+    respond(status);
+    await expect(updateTags(TOKEN, [])).rejects.toMatchObject({ kind });
   });
 });
