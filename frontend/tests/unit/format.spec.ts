@@ -1,6 +1,15 @@
 import { describe, expect, test } from 'vitest';
 
-import { expiryNotice, formatSize, lifetimeOption, lifetimeText, MAX_UPLOAD_BYTES, retryDelay } from '@/utils/format';
+import {
+  expiryNotice,
+  expiryShort,
+  formatSentDate,
+  formatSize,
+  lifetimeOption,
+  lifetimeText,
+  MAX_UPLOAD_BYTES,
+  retryDelay,
+} from '@/utils/format';
 
 describe('formatSize', () => {
   test.each([
@@ -76,4 +85,22 @@ describe('retryDelay', () => {
 
 test('la limite de dépôt est de 1 Go', () => {
   expect(MAX_UPLOAD_BYTES).toBe(1024 ** 3);
+});
+
+describe('formatSentDate', () => {
+  test('affiche le jour et le mois abrégé : « 3 déc. »', () => {
+    expect(formatSentDate('2026-12-03T10:00:00Z')).toBe('3 déc.');
+  });
+});
+
+describe('expiryShort', () => {
+  const now = new Date(2026, 11, 2, 15, 0);
+
+  test.each([
+    [new Date(2026, 11, 2, 23, 0), "expire aujourd'hui"],
+    [new Date(2026, 11, 3, 9, 0), 'expire demain'],
+    [new Date(2026, 11, 5, 9, 0), 'expire dans 3 jours'],
+  ])('%s → %s', (expiresAt, expected) => {
+    expect(expiryShort(expiresAt.toISOString(), now)).toBe(expected);
+  });
 });
