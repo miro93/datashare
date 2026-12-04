@@ -35,6 +35,12 @@ nommés par user story et vérifient leurs critères d'acceptation.
 | US05 | Un fichier supprimé disparaît de la liste et son lien ne fonctionne plus | même scénario (suppression par le bouton sur ordinateur, par le menu « ⋮ » sur mobile) |
 | US05 | La suppression demande une confirmation | `annuler la confirmation garde le fichier` |
 | US05 | Mon espace est réservé aux utilisateurs connectés | `un visiteur qui ouvre /mon-espace se connecte puis y revient` |
+| US08 | Un utilisateur connecté ajoute des tags à son dépôt, les retrouve dans Mon espace et filtre la liste par tag | `un utilisateur dépose un fichier avec des tags puis filtre Mon espace par tag` (filtre par une pastille puis par la liste « Tous les tags ») |
+| US08 | Les tags d'un fichier se modifient depuis Mon espace ; un tag qui n'est plus porté disparaît du filtre | `un utilisateur modifie les tags d’un fichier et le tag retiré disparaît du filtre` (bouton « Tags » sur ordinateur, menu « ⋮ » sur mobile) |
+| US08 | Les tags sont réservés aux utilisateurs connectés | `un visiteur ne voit pas le champ des tags au dépôt` ; intégration : `FileControllerTests.anAnonymousUploadWithTagsIsRefused` |
+| US08 | Un tag est unique par utilisateur sans tenir compte de la casse ; la première écriture est gardée | intégration : `TagRepositoryTests.sameLabelInAnotherCaseReusesTheFirstSpelling`, `TagRepositoryTests.twoUsersHaveSeparateTags`, `MyFilesControllerTests.aTagReusedInAnotherCaseKeepsTheFirstSpelling`, `MyFilesControllerTests.theTagFilterIgnoresCase` |
+| US08 | Un tag porté par aucun fichier est supprimé | intégration : `TagRepositoryTests.aTagWithoutFilesIsDeleted`, `TagRepositoryTests.deletingTheFileDeletesItsOrphanTags`, `TagRepositoryTests.deletingTheAccountDeletesItsTags` |
+| US08 | Un tag fait au plus 30 caractères et ne contient pas de virgule ; un fichier porte au plus 20 tags | unitaires : `TagLabelsUnitTests.countsCodePointsNotUtf16Units`, `TagLabelsUnitTests.refusesACommaInALabel`, `TagLabelsUnitTests.refusesMoreThanTwentyTags` ; intégration : `FileControllerTests.aSingleValueWithACommaIsRefused`, `MyFilesControllerTests.invalidTagsAreRefused` |
 
 Un test est accepté s'il passe en local et en CI ; une pull request n'est fusionnée que si
 tous les niveaux sont verts.
