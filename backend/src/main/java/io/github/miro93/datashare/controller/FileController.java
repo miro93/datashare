@@ -3,8 +3,10 @@ package io.github.miro93.datashare.controller;
 import io.github.miro93.datashare.dto.FileCreated;
 import io.github.miro93.datashare.dto.UploadFileRequest;
 import io.github.miro93.datashare.service.UploadFileService;
+import io.github.miro93.datashare.validation.ValidationRuntimeHints;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,6 +21,7 @@ import java.io.IOException;
 import java.util.UUID;
 
 @RestController
+@ImportRuntimeHints(ValidationRuntimeHints.class)
 @RequestMapping("/api/v1/files")
 @RequiredArgsConstructor
 public class FileController {

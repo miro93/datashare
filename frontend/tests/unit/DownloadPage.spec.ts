@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('@/api/downloads', async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }));
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { token: TOKEN } }) }));
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: { token: TOKEN } }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/auth/auth', () => ({
   useAuth: () => ({
     state: reactive({ ready: true, authenticated: false, profile: null }),

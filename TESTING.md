@@ -16,6 +16,10 @@ nommés par user story et vérifient leurs critères d'acceptation.
 
 | User story | Critère | Scénario |
 |---|---|---|
+| US01 | Un fichier déposé donne un lien qui permet de le télécharger, avec la durée choisie | `un visiteur dépose un fichier puis le télécharge par le lien obtenu` |
+| US01 | Après un dépôt, le logo ramène à l'accueil pour déposer un autre fichier | `après un dépôt, le logo ramène à l'accueil pour un nouveau fichier` |
+| US01 | La taille est limitée à 1 Go, vérifiée avant l'envoi | `un fichier de plus de 1 Go est bloqué avant l'envoi` |
+| US01 | Un fichier infecté est refusé et l'utilisateur en est informé | `un fichier infecté est refusé par l'antivirus` |
 | US02 | Les métadonnées sont visibles avant le téléchargement, puis le fichier est téléchargé | `un destinataire voit les métadonnées puis télécharge le fichier` |
 | US02 | Le mot de passe est exigé si le fichier est protégé | `un fichier protégé exige son mot de passe` |
 | US02 | Un lien invalide renvoie une erreur explicite | `un lien inconnu affiche une erreur explicite` |

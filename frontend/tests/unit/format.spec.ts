@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { expiryNotice, formatSize } from '@/utils/format';
+import { expiryNotice, formatSize, lifetimeOption, lifetimeText, MAX_UPLOAD_BYTES, retryDelay } from '@/utils/format';
 
 describe('formatSize', () => {
   test.each([
@@ -39,4 +39,41 @@ describe('expiryNotice', () => {
       text: "Ce fichier expirera aujourd'hui.",
     });
   });
+});
+
+describe('lifetimeOption', () => {
+  test.each([
+    [1, 'Une journée'],
+    [3, '3 jours'],
+    [6, '6 jours'],
+    [7, 'Une semaine'],
+  ])('%i jour(s) → « %s »', (days, label) => {
+    expect(lifetimeOption(days)).toBe(label);
+  });
+});
+
+describe('lifetimeText', () => {
+  test.each([
+    [1, 'une journée'],
+    [2, '2 jours'],
+    [6, '6 jours'],
+    [7, 'une semaine'],
+  ])('%i jour(s) → « %s »', (days, text) => {
+    expect(lifetimeText(days)).toBe(text);
+  });
+});
+
+describe('retryDelay', () => {
+  test.each([
+    [undefined, 'plus tard'],
+    [30, 'dans une minute'],
+    [60, 'dans une minute'],
+    [125, 'dans 3 minutes'],
+  ])('%s s → « %s »', (seconds, text) => {
+    expect(retryDelay(seconds)).toBe(text);
+  });
+});
+
+test('la limite de dépôt est de 1 Go', () => {
+  expect(MAX_UPLOAD_BYTES).toBe(1024 ** 3);
 });

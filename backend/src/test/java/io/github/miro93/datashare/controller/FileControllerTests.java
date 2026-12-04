@@ -174,6 +174,17 @@ class FileControllerTests {
     }
 
     @Test
+    void anEmptyFileIsAValidationError() throws Exception {
+        this.mvc.perform(multipart(FILES).file(file("vide.txt", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors[0].field").value("file"))
+                .andExpect(jsonPath("$.errors[0].message").value("Le fichier est vide"));
+
+        verify(this.storage, never()).sendFile(any());
+    }
+
+    @Test
     void tagsAreRefusedForNow() throws Exception {
         this.mvc.perform(multipart(FILES).file(report()).param("tags", "factures"))
                 .andExpect(status().isBadRequest())

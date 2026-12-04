@@ -84,7 +84,7 @@ import fileImage from '@/assets/file-image.svg';
 import AppCallout from '@/components/AppCallout.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
-import { expiryNotice, formatSize } from '@/utils/format';
+import { expiryNotice, formatSize, retryDelay } from '@/utils/format';
 
 /** Même règle que l'API (docs/openapi.yaml) : un mot de passe de fichier a au moins 6 caractères. */
 const PASSWORD_MIN_LENGTH = 6;
@@ -116,12 +116,6 @@ onMounted(async () => {
     if (!showLinkError(error)) view.value = 'failed';
   }
 });
-
-function retryDelay(seconds?: number): string {
-  if (!seconds) return 'plus tard';
-  const minutes = Math.ceil(seconds / 60);
-  return minutes > 1 ? `dans ${minutes} minutes` : 'dans une minute';
-}
 
 async function download(): Promise<void> {
   if (!info.value || !canSubmit.value) return;
