@@ -481,7 +481,9 @@ components:
       type: string
       minLength: 1
       maxLength: 30
-      description: Sans virgule ; espaces de début et de fin retirés
+      description: >-
+        Sans virgule ; blancs de début et de fin retirés. Dans une requête, une valeur vide ou faite
+        uniquement de blancs est ignorée.
       examples: [factures]
 
     FileUploadRequest:
@@ -504,9 +506,9 @@ components:
           description: Durée de validité du lien, en jours
         tags:
           type: array
-          uniqueItems: true
-          maxItems: 20
-          description: Tags du fichier ; réservé aux utilisateurs connectés
+          description: >-
+            Tags du fichier ; réservé aux utilisateurs connectés. Doublons (sans tenir compte de la casse)
+            fusionnés, valeurs vides ignorées, 20 tags au plus après fusion.
           items:
             $ref: '#/components/schemas/TagLabel'
 
@@ -515,8 +517,10 @@ components:
       properties:
         tags:
           type: array
-          maxItems: 20
-          description: Nouveaux tags du fichier ; ils remplacent les précédents (liste vide ou absente = aucun tag)
+          description: >-
+            Nouveaux tags du fichier ; ils remplacent les précédents (liste vide ou absente = aucun tag).
+            Doublons (sans tenir compte de la casse) fusionnés, valeurs vides ignorées, 20 tags au plus
+            après fusion.
           items:
             $ref: '#/components/schemas/TagLabel'
 
