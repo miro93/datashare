@@ -21,8 +21,8 @@ public final class TagLabels {
     public static final int MAX_TAGS = 20;
 
     /**
-     * Nettoie la liste brute : blancs de début et de fin retirés (voir {@link #trim}), libellés vides ignorés, doublons
-     * fusionnés sans tenir compte de la casse ({@link Locale#ROOT}, comme {@code lower()} de l'index
+     * Nettoie la liste brute : blancs de début et de fin retirés (espaces Unicode et BOM compris),
+     * libellés vides ignorés, doublons fusionnés sans tenir compte de la casse ({@link Locale#ROOT}, comme {@code lower()} de l'index
      * unique) en gardant la première écriture rencontrée.
      *
      * @throws TagExceptions.Invalid si un libellé dépasse 30 caractères Unicode (points de code) ou
@@ -50,8 +50,8 @@ public final class TagLabels {
     }
 
     /**
-     * Retire les blancs de début et de fin, comme le front : blancs
-     * Java, espaces Unicode (insécable, espace fine…) et BOM (U+FEFF), que {@link String#strip()} garde.
+     * Retire les blancs de début et de fin comme le front : blancs Java, espaces Unicode (insécable,
+     * espace fine…) et BOM (U+FEFF), que {@link String#strip()} garde.
      */
     private static String trim(String value) {
         int start = 0;
