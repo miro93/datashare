@@ -2,12 +2,16 @@ package io.github.miro93.datashare.service;
 
 import io.github.miro93.datashare.dto.FileSummary;
 import io.github.miro93.datashare.entity.FileData;
+import io.github.miro93.datashare.entity.UserAccount;
 import io.github.miro93.datashare.exception.MyFilesExceptions;
 import io.github.miro93.datashare.properties.AppUploadProperties;
 import io.github.miro93.datashare.repository.FileDataRepository;
 import io.github.miro93.datashare.repository.UserAccountRepository;
+import io.github.miro93.datashare.repository.PendingDeletionRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -17,6 +21,7 @@ import java.util.UUID;
 /**
  * Espace personnel : les fichiers déposés par l'utilisateur connecté.
  */
+@Slf4j
 @Service
 public class MyFilesService {
 
@@ -32,19 +37,30 @@ public class MyFilesService {
 
     private final AppUploadProperties uploadProperties;
 
+    private final StorageService storage;
+
+    private final PendingDeletionRepository pendingDeletions;
+
+    private final TransactionTemplate transaction;
+
     private final Clock clock;
 
     @Autowired
     public MyFilesService(FileDataRepository files, UserAccountRepository users,
-                          AppUploadProperties uploadProperties) {
-        this(files, users, uploadProperties, Clock.systemUTC());
+                          AppUploadProperties uploadProperties, StorageService storage,
+                          PendingDeletionRepository pendingDeletions, TransactionTemplate transaction) {
+        this(files, users, uploadProperties, storage, pendingDeletions, transaction, Clock.systemUTC());
     }
 
     MyFilesService(FileDataRepository files, UserAccountRepository users,
-                   AppUploadProperties uploadProperties, Clock clock) {
+                   AppUploadProperties uploadProperties, StorageService storage,
+                   PendingDeletionRepository pendingDeletions, TransactionTemplate transaction, Clock clock) {
         this.files = files;
         this.users = users;
         this.uploadProperties = uploadProperties;
+        this.storage = storage;
+        this.pendingDeletions = pendingDeletions;
+        this.transaction = transaction;
         this.clock = clock;
     }
 
@@ -68,6 +84,40 @@ public class MyFilesService {
                 .filter(file -> ALL.equals(filter) || filter.equals(statusOf(file, now)))
                 .map(file -> summaryOf(file, now))
                 .toList();
+    }
+
+    /**
+     * Supprime un fichier de l'utilisateur. Un fichier d'un autre, anonyme ou inexistant est
+     * inconnu (404) : on ne révèle pas son existence. La ligne est supprimée en transaction ;
+     * le trigger met la clé S3 de côté, puis l'objet est supprimé après validation. Un échec
+     * du stockage est journalisé sans être remonté : la clé reste en file pour la purge.
+     */
+    public void delete(UUID keycloakId, String token) {
+        UserAccount user = this.users.findByKeycloakId(keycloakId).orElseThrow(MyFilesExceptions.UnknownFile::new);
+        FileData file = this.files.findByToken(token)
+                .filter(found -> user.id().equals(found.getOwnerId()))
+                .orElseThrow(MyFilesExceptions.UnknownFile::new);
+
+        this.transaction.executeWithoutResult(status -> this.files.delete(file));
+
+        // Contenu déjà purgé : le trigger n'a rien mis de côté, il n'y a rien à supprimer dans S3.
+        if (file.getPurgeDataDate() == null) {
+            deleteStoredObject(file.getStorageKey());
+        }
+    }
+
+    private void deleteStoredObject(String storageKey) {
+        try {
+            this.storage.deleteFile(storageKey);
+        } catch (RuntimeException e) {
+            log.warn("Objet conservé en file de suppression, échec côté stockage : {}", storageKey, e);
+            return;
+        }
+        try {
+            this.pendingDeletions.remove(storageKey);
+        } catch (RuntimeException e) {
+            log.warn("Clé laissée en file de suppression, échec du retrait : {}", storageKey, e);
+        }
     }
 
     /** Un lien dont la date d'expiration est atteinte est expiré. */

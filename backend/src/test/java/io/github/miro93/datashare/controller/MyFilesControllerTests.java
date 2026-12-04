@@ -13,12 +13,18 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import software.amazon.awssdk.core.exception.SdkClientException;
+
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -59,6 +65,21 @@ class MyFilesControllerTests {
                 .param(token).param(token + ".txt").param(UUID.randomUUID().toString())
                 .param(java.sql.Timestamp.from(sentAt)).param(java.sql.Timestamp.from(expiresAt)).param(ownerId)
                 .update();
+    }
+
+    private String storageKeyOf(String token) {
+        return this.jdbc.sql("SELECT cle_stockage FROM fichier WHERE jeton = ?").param(token)
+                .query(String.class).single();
+    }
+
+    private int fileRows(String token) {
+        return this.jdbc.sql("SELECT count(*) FROM fichier WHERE jeton = ?").param(token)
+                .query(Integer.class).single();
+    }
+
+    private int queuedKeys(String storageKey) {
+        return this.jdbc.sql("SELECT count(*) FROM objet_a_supprimer WHERE cle_stockage = ?").param(storageKey)
+                .query(Integer.class).single();
     }
 
     private static String token() {
@@ -144,6 +165,86 @@ class MyFilesControllerTests {
         Integer rows = this.jdbc.sql("SELECT count(*) FROM utilisateur WHERE id_keycloak = ?")
                 .param(fresh).query(Integer.class).single();
         assertThat(rows).isZero();
+    }
+
+    @Test
+    void theOwnerDeletesHisFile() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        String key = storageKeyOf(token);
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isNoContent());
+
+        assertThat(fileRows(token)).isZero();
+        verify(this.storage).deleteFile(key);
+        assertThat(queuedKeys(key)).isZero();
+    }
+
+    @Test
+    void anotherUserCannotDeleteIt() throws Exception {
+        long owner = createUser(UUID.randomUUID());
+        UUID intruder = UUID.randomUUID();
+        createUser(intruder);
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(intruder.toString()))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Fichier inconnu"));
+
+        assertThat(fileRows(token)).isEqualTo(1);
+        verify(this.storage, org.mockito.Mockito.never()).deleteFile(any());
+    }
+
+    @Test
+    void deletingTwiceReturns404() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isNoContent());
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anExpiredFileCanBeDeleted() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        Instant now = Instant.now();
+        insertFile(token, owner, now.minus(2, ChronoUnit.DAYS), now.minus(1, ChronoUnit.DAYS));
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isNoContent());
+
+        assertThat(fileRows(token)).isZero();
+    }
+
+    @Test
+    void aStorageFailureStillAnswers204AndKeepsTheKeyQueued() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        String key = storageKeyOf(token);
+        willThrow(SdkClientException.create("down")).given(this.storage).deleteFile(any());
+
+        this.mvc.perform(delete(FILES + "/" + token).with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isNoContent());
+
+        assertThat(fileRows(token)).isZero();
+        assertThat(queuedKeys(key)).isEqualTo(1);
+    }
+
+    @Test
+    void withoutJwtDeletionIsRefused() throws Exception {
+        this.mvc.perform(delete(FILES + "/" + token())).andExpect(status().isUnauthorized());
     }
 
 }

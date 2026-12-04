@@ -13,7 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,6 +58,15 @@ public class FileController {
     List<FileSummary> listFiles(@RequestParam(required = false) String status,
                                 @AuthenticationPrincipal Jwt jwt) {
         return myFilesService.list(UUID.fromString(jwt.getSubject()), status);
+    }
+
+    /**
+     * Suppression d'un fichier de l'utilisateur connecté ; un fichier qui n'est pas le sien est inconnu (404).
+     */
+    @DeleteMapping("/{token}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteFile(@PathVariable String token, @AuthenticationPrincipal Jwt jwt) {
+        myFilesService.delete(UUID.fromString(jwt.getSubject()), token);
     }
 
 }
