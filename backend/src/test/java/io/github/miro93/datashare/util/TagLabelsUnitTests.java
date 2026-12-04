@@ -24,6 +24,13 @@ class TagLabelsUnitTests {
     }
 
     @Test
+    void trimsUnicodeSpacesAndTheByteOrderMark() {
+        // Espace insécable, espace fine insécable et BOM (U+FEFF), retirés comme par la règle du front.
+        assertThat(TagLabels.clean(List.of("\u00A0a\u202F", "\uFEFFb\uFEFF", "\u00A0\u202F\uFEFF")))
+                .containsExactly("a", "b");
+    }
+
+    @Test
     void keepsTheFirstSpellingOfCaseDuplicates() {
         assertThat(TagLabels.clean(List.of("Factures", "factures", "FACTURES"))).containsExactly("Factures");
     }

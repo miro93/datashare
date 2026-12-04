@@ -21,7 +21,7 @@ public final class TagLabels {
     public static final int MAX_TAGS = 20;
 
     /**
-     * Nettoie la liste brute : espaces de début et de fin retirés, libellés vides ignorés, doublons
+     * Nettoie la liste brute : blancs de début et de fin retirés (voir {@link #trim}), libellés vides ignorés, doublons
      * fusionnés sans tenir compte de la casse ({@link Locale#ROOT}, comme {@code lower()} de l'index
      * unique) en gardant la première écriture rencontrée.
      *
@@ -31,7 +31,7 @@ public final class TagLabels {
     public static List<String> clean(Collection<String> raw) {
         final Map<String, String> labels = new LinkedHashMap<>();
         for (String value : raw) {
-            final String label = value == null ? "" : value.strip();
+            final String label = value == null ? "" : trim(value);
             if (label.isEmpty()) {
                 continue;
             }
@@ -47,6 +47,26 @@ public final class TagLabels {
             throw new TagExceptions.Invalid("Un fichier porte au plus 20 tags");
         }
         return List.copyOf(labels.values());
+    }
+
+    /**
+     * Retire les blancs de début et de fin, comme le front : blancs
+     * Java, espaces Unicode (insécable, espace fine…) et BOM (U+FEFF), que {@link String#strip()} garde.
+     */
+    private static String trim(String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end && isBlank(value.codePointAt(start))) {
+            start += Character.charCount(value.codePointAt(start));
+        }
+        while (end > start && isBlank(value.codePointBefore(end))) {
+            end -= Character.charCount(value.codePointBefore(end));
+        }
+        return value.substring(start, end);
+    }
+
+    private static boolean isBlank(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) || codePoint == 0xFEFF;
     }
 
 }
