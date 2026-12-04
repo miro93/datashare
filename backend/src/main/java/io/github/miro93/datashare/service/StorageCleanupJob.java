@@ -1,8 +1,8 @@
 package io.github.miro93.datashare.service;
 
 import io.github.miro93.datashare.repository.PendingDeletionRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
  * (suppression en cascade d'un fichier ou d'un compte, ou suppression ayant échoué).
  */
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class StorageCleanupJob {
 
@@ -20,8 +19,23 @@ public class StorageCleanupJob {
     private final PendingDeletionRepository pendingDeletions;
     private final StorageService storage;
 
-    @Scheduled(fixedDelayString = "${app.storage.cleanup-interval}")
+    /** app.storage.cleanup-enabled, lu au démarrage (pas figé à la compilation native comme une condition). */
+    private final boolean enabled;
+
+    public StorageCleanupJob(PendingDeletionRepository pendingDeletions, StorageService storage,
+                             @Value("${app.storage.cleanup-enabled:true}") boolean enabled) {
+        this.pendingDeletions = pendingDeletions;
+        this.storage = storage;
+        this.enabled = enabled;
+    }
+
+    /** Premier passage après un intervalle, pas au démarrage de l'application. */
+    @Scheduled(fixedDelayString = "${app.storage.cleanup-interval}",
+            initialDelayString = "${app.storage.cleanup-interval}")
     public void run() {
+        if (!this.enabled) {
+            return;
+        }
         int removed;
         do {
             removed = pendingDeletions.removeProcessed(this::deleteFromStorage, BATCH_SIZE);
