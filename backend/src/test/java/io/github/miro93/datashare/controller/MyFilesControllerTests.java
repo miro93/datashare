@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -372,6 +374,144 @@ class MyFilesControllerTests {
     @Test
     void withoutJwtDeletionIsRefused() throws Exception {
         this.mvc.perform(delete(FILES + "/" + token())).andExpect(status().isUnauthorized());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions putTags(String token, UUID caller, String body)
+            throws Exception {
+        return this.mvc.perform(put(FILES + "/" + token + "/tags").with(jwt().jwt(j -> j.subject(caller.toString())))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private java.util.List<String> labelsOfFile(String token) {
+        return this.jdbc.sql("SELECT t.libelle FROM tag t JOIN fichier_tag ft ON ft.id_tag = t.id_tag "
+                        + "JOIN fichier f ON f.id_fichier = ft.id_fichier WHERE f.jeton = ? ORDER BY t.libelle")
+                .param(token).query(String.class).list();
+    }
+
+    @Test
+    void theOwnerReplacesTheTags() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(token, owner, "a", "b");
+
+        putTags(token, a, "{\"tags\":[\"b\",\"c\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value(token))
+                .andExpect(jsonPath("$.tags.length()").value(2))
+                .andExpect(jsonPath("$.tags[0]").value("b"))
+                .andExpect(jsonPath("$.tags[1]").value("c"));
+
+        this.mvc.perform(get("/api/v1/tags").with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0]").value("b"))
+                .andExpect(jsonPath("$[1]").value("c"));
+    }
+
+    @Test
+    void anEmptyListRemovesAllTags() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(token, owner, "a");
+
+        putTags(token, a, "{\"tags\":[]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags").isEmpty());
+
+        assertThat(labelsOfFile(token)).isEmpty();
+    }
+
+    @Test
+    void anotherUsersFileIsUnknown() throws Exception {
+        UUID a = UUID.randomUUID();
+        long ownerA = createUser(a);
+        UUID b = UUID.randomUUID();
+        long ownerB = createUser(b);
+        String token = token();
+        insertFile(token, ownerA, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(token, ownerA, "secret");
+        String bToken = token();
+        insertFile(bToken, ownerB, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(bToken, ownerB, "secret");
+
+        putTags(token, b, "{\"tags\":[\"x\"]}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Fichier inconnu"));
+        // Même un corps invalide ne révèle rien : le propriétaire est vérifié avant les tags.
+        putTags(token, b, "{\"tags\":[\"a,b\"]}").andExpect(status().isNotFound());
+
+        assertThat(labelsOfFile(token)).containsExactly("secret");
+    }
+
+    @Test
+    void anAnonymousFileIsUnknown() throws Exception {
+        UUID a = UUID.randomUUID();
+        createUser(a);
+        String token = token();
+        insertFile(token, null, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+
+        putTags(token, a, "{\"tags\":[\"x\"]}").andExpect(status().isNotFound());
+
+        assertThat(labelsOfFile(token)).isEmpty();
+    }
+
+    @Test
+    void anExpiredFileCanBeRetagged() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now().minus(3, ChronoUnit.DAYS), Instant.now().minus(1, ChronoUnit.DAYS));
+
+        putTags(token, a, "{\"tags\":[\"old\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("expired"))
+                .andExpect(jsonPath("$.tags[0]").value("old"));
+    }
+
+    @Test
+    void invalidTagsAreRefused() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String token = token();
+        insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(token, owner, "keep");
+        String tooMany = "[" + java.util.stream.IntStream.range(0, 21).mapToObj(i -> "\"t" + i + "\"")
+                .collect(java.util.stream.Collectors.joining(",")) + "]";
+
+        for (String tags : new String[]{"[\"" + "x".repeat(31) + "\"]", "[\"a,b\"]", tooMany}) {
+            putTags(token, a, "{\"tags\":" + tags + "}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[0].field").value("tags"));
+        }
+
+        assertThat(labelsOfFile(token)).containsExactly("keep");
+    }
+
+    @Test
+    void withoutJwtTagsReplacementIsRefused() throws Exception {
+        this.mvc.perform(put(FILES + "/" + token() + "/tags").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tags\":[]}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aTagReusedInAnotherCaseKeepsTheFirstSpelling() throws Exception {
+        UUID a = UUID.randomUUID();
+        long owner = createUser(a);
+        String first = token();
+        String second = token();
+        insertFile(first, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        insertFile(second, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(first, owner, "Factures");
+
+        putTags(second, a, "{\"tags\":[\"factures\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags.length()").value(1))
+                .andExpect(jsonPath("$.tags[0]").value("Factures"));
     }
 
 }

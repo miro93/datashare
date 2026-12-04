@@ -2,6 +2,7 @@ package io.github.miro93.datashare.controller;
 
 import io.github.miro93.datashare.dto.FileCreated;
 import io.github.miro93.datashare.dto.FileSummary;
+import io.github.miro93.datashare.dto.TagsUpdate;
 import io.github.miro93.datashare.dto.UploadFileRequest;
 import io.github.miro93.datashare.service.MyFilesService;
 import io.github.miro93.datashare.service.UploadFileService;
@@ -19,6 +20,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -74,6 +77,16 @@ public class FileController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteFile(@PathVariable String token, @AuthenticationPrincipal Jwt jwt) {
         myFilesService.delete(UUID.fromString(jwt.getSubject()), token);
+    }
+
+    /**
+     * Remplace les tags d'un fichier de l'utilisateur connecté ; un fichier qui n'est pas le sien est
+     * inconnu (404). Un corps sans {@code tags} retire tous les tags.
+     */
+    @PutMapping("/{token}/tags")
+    FileSummary replaceTags(@PathVariable String token, @RequestBody TagsUpdate update,
+                            @AuthenticationPrincipal Jwt jwt) {
+        return myFilesService.replaceTags(UUID.fromString(jwt.getSubject()), token, update.tags());
     }
 
 }

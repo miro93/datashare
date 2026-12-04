@@ -39,7 +39,8 @@ paths:
         Dépose un fichier et renvoie son lien de téléchargement (US01, US07, US08, US09, US10).
 
         Accessible avec ou sans JWT. Sans JWT, le dépôt est anonyme : le fichier n'a pas de
-        propriétaire, n'apparaît dans aucun historique et le champ `tags` est refusé.
+        propriétaire, n'apparaît dans aucun historique et un dépôt anonyme avec des `tags` reçoit
+        un 400 (« Les tags sont réservés aux utilisateurs connectés »).
 
         Contrôles effectués dans l'ordre : taille, extension (liste noire), type réel du
         contenu, analyse antivirus ClamAV. Le fichier n'est stocké que s'il les passe tous.
@@ -106,7 +107,7 @@ paths:
             default: active
         - name: tag
           in: query
-          description: "Ne renvoie que les fichiers portant ce tag. Pas encore pris en compte (US08) : ignoré pour l'instant."
+          description: "Ne renvoie que les fichiers portant ce tag, sans tenir compte de la casse. Un tag inconnu donne une liste vide."
           schema:
             type: string
             maxLength: 30
@@ -148,6 +149,43 @@ paths:
           $ref: '#/components/responses/InvalidJwt'
         '404':
           description: Fichier inconnu ou appartenant à un autre utilisateur
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /files/{token}/tags:
+    put:
+      tags: [Fichiers]
+      operationId: replaceFileTags
+      summary: Remplacer les tags d'un fichier
+      description: |
+        Remplace l'ensemble des tags d'un fichier de l'utilisateur connecté (US08). Fonctionne
+        aussi pour un fichier expiré. Un tag déjà connu de l'utilisateur, à la casse près,
+        garde son écriture d'origine.
+      security:
+        - keycloak: []
+      parameters:
+        - $ref: '#/components/parameters/DownloadToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagsUpdate'
+      responses:
+        '200':
+          description: Fichier avec ses tags à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileSummary'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/InvalidJwt'
+        '404':
+          description: Fichier inconnu, anonyme ou appartenant à un autre utilisateur
           content:
             application/problem+json:
               schema:
@@ -443,6 +481,7 @@ components:
       type: string
       minLength: 1
       maxLength: 30
+      description: Sans virgule ; espaces de début et de fin retirés
       examples: [factures]
 
     FileUploadRequest:
@@ -466,7 +505,18 @@ components:
         tags:
           type: array
           uniqueItems: true
+          maxItems: 20
           description: Tags du fichier ; réservé aux utilisateurs connectés
+          items:
+            $ref: '#/components/schemas/TagLabel'
+
+    TagsUpdate:
+      type: object
+      properties:
+        tags:
+          type: array
+          maxItems: 20
+          description: Nouveaux tags du fichier ; ils remplacent les précédents (liste vide ou absente = aucun tag)
           items:
             $ref: '#/components/schemas/TagLabel'
 

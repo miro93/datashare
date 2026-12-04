@@ -4,6 +4,7 @@ import io.github.miro93.datashare.dto.FileSummary;
 import io.github.miro93.datashare.entity.FileData;
 import io.github.miro93.datashare.entity.UserAccount;
 import io.github.miro93.datashare.exception.MyFilesExceptions;
+import io.github.miro93.datashare.exception.TagExceptions;
 import io.github.miro93.datashare.properties.AppUploadProperties;
 import io.github.miro93.datashare.repository.FileDataRepository;
 import io.github.miro93.datashare.repository.PendingDeletionRepository;
@@ -61,12 +62,18 @@ class MyFilesServiceUnitTests {
     private final TransactionTemplate transaction = new TransactionTemplate(this.transactionManager);
 
     private final MyFilesService service = new MyFilesService(this.files, this.users, this.properties,
-            this.storage, this.pendingDeletions, this.tags, this.transaction, Clock.fixed(NOW, ZoneOffset.UTC));
+            this.storage, this.pendingDeletions, this.tags, new TagService(this.tags, this.transaction), this.transaction, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private static FileData file(String token, Instant expiresAt, String passwordHash) {
         return FileData.builder().id(1L).token(token).originalName(token + ".txt").sizeInBytes(10L)
                 .storageKey("secret-" + token).passwordHash(passwordHash)
                 .sentDate(NOW.minusSeconds(3600)).expirationDate(expiresAt).ownerId(7L).build();
+    }
+
+    private static FileData fileOwnedBy(String token, Long ownerId) {
+        return FileData.builder().id(2L).token(token).originalName(token + ".txt").sizeInBytes(10L)
+                .storageKey("secret-" + token).sentDate(NOW.minusSeconds(3600))
+                .expirationDate(NOW.plusSeconds(1)).ownerId(ownerId).build();
     }
 
     private void ownerHas(FileData... owned) {
@@ -308,6 +315,77 @@ class MyFilesServiceUnitTests {
 
         verify(this.files).deleteOwnedFile("purged", 7L);
         verifyNoInteractions(this.storage, this.pendingDeletions);
+    }
+
+    @Test
+    void replacingTagsOnAFileTheCallerDoesNotOwnIsUnknown() {
+        callerIs7();
+        FileData foreign = fileOwnedBy("foreign", 8L);
+        given(this.files.findByToken("foreign")).willReturn(Optional.of(foreign));
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "foreign", List.of("x")))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verifyNoInteractions(this.tags);
+    }
+
+    @Test
+    void replacingTagsOnAnAnonymousFileIsUnknown() {
+        callerIs7();
+        FileData anonymous = fileOwnedBy("anon", null);
+        given(this.files.findByToken("anon")).willReturn(Optional.of(anonymous));
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "anon", List.of("x")))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verifyNoInteractions(this.tags);
+    }
+
+    @Test
+    void replacingTagsAsAnUnknownUserIsUnknown() {
+        given(this.users.findByKeycloakId(KEYCLOAK_ID)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "any", List.of()))
+                .isInstanceOf(MyFilesExceptions.UnknownFile.class);
+
+        verifyNoInteractions(this.tags);
+    }
+
+    @Test
+    void replacingTagsAppliesCleanedLabelsForTheOwnerAndReturnsTheFreshOnes() {
+        callerIs7();
+        FileData mine = file("mine", NOW.plusSeconds(1), null);
+        given(this.files.findByToken("mine")).willReturn(Optional.of(mine));
+        given(this.tags.findOrCreate(7L, "a")).willReturn(11L);
+        given(this.tags.labelsByFile(List.of(1L))).willReturn(Map.of(1L, List.of("a")));
+
+        FileSummary result = this.service.replaceTags(KEYCLOAK_ID, "mine", List.of(" a ", "A"));
+
+        verify(this.tags).replaceLinks(1L, List.of(11L));
+        assertThat(result.tags()).containsExactly("a");
+        assertThat(result.token()).isEqualTo("mine");
+    }
+
+    @Test
+    void replacingTagsWithNullRemovesThemAll() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+
+        FileSummary result = this.service.replaceTags(KEYCLOAK_ID, "mine", null);
+
+        verify(this.tags).replaceLinks(1L, List.of());
+        assertThat(result.tags()).isEmpty();
+    }
+
+    @Test
+    void replacingTagsRefusesInvalidLabelsAfterTheOwnershipCheck() {
+        callerIs7();
+        given(this.files.findByToken("mine")).willReturn(Optional.of(file("mine", NOW.plusSeconds(1), null)));
+
+        assertThatThrownBy(() -> this.service.replaceTags(KEYCLOAK_ID, "mine", List.of("a,b")))
+                .isInstanceOf(TagExceptions.Invalid.class);
+
+        verify(this.tags, never()).replaceLinks(any(Long.class), any());
     }
 
 }
