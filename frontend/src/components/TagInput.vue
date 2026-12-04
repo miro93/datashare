@@ -2,7 +2,8 @@
   <div class="ds-tags">
     <label class="ds-tags__label" :for="inputId">{{ label }}</label>
     <div class="ds-tags__field" :class="{ 'ds-tags__field--disabled': disabled }">
-      <ul v-if="model.length" class="ds-tags__list">
+      <!-- display: contents retire la sémantique de liste dans certains navigateurs : role="list" la rétablit. -->
+      <ul v-if="model.length" class="ds-tags__list" role="list">
         <li v-for="tag in model" :key="tag" class="ds-tags__chip">
           <span class="ds-tags__name">{{ tag }}</span>
           <button
@@ -26,7 +27,7 @@
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="error ? errorId : undefined"
         @keydown="onKeydown"
-        @input="error = ''"
+        @input="onInput"
       />
     </div>
     <p v-if="error" :id="errorId" class="ds-tags__error" role="alert">{{ error }}</p>
@@ -64,12 +65,40 @@ function remove(tag: string): void {
   model.value = model.value.filter((t) => t !== tag);
 }
 
+/**
+ * La virgule sépare les tags. Elle est traitée ici plutôt qu'au clavier : les claviers Android envoient
+ * un keydown « Unidentified », et un texte collé peut en contenir plusieurs. Chaque tag complet est
+ * ajouté ; au premier refusé, on s'arrête et le reste du texte, ce tag compris, reste dans le champ.
+ */
+function onInput(event: Event): void {
+  error.value = '';
+  const value = (event.target as HTMLInputElement).value;
+  if (!value.includes(',')) return;
+  const parts = value.split(',');
+  let rest = parts.pop() ?? '';
+  let tags = model.value;
+  for (const [index, part] of parts.entries()) {
+    const result = addTag(tags, part);
+    if (result.error) {
+      error.value = result.error;
+      rest = [...parts.slice(index), rest].join(',');
+      break;
+    }
+    tags = result.tags;
+  }
+  if (tags !== model.value) model.value = tags;
+  draft.value = rest;
+}
+
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Enter' || event.key === ',') {
+  // Entrée qui valide un mot en cours de composition (clavier japonais, chinois…) : pas un tag.
+  if (event.isComposing) return;
+  if (event.key === 'Enter') {
     // Entrée ne doit pas envoyer un éventuel formulaire parent.
     event.preventDefault();
     commitPending();
   } else if (event.key === 'Backspace' && draft.value === '' && model.value.length) {
+    error.value = '';
     model.value = model.value.slice(0, -1);
   }
 }

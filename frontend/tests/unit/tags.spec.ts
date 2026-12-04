@@ -1,11 +1,17 @@
 import { describe, expect, test } from 'vitest';
 
-import { addTag, MAX_TAG_LENGTH, MAX_TAGS, sortTags } from '@/utils/tags';
+import { addTag, MAX_TAG_LENGTH, MAX_TAGS } from '@/utils/tags';
 
 describe('addTag', () => {
   test('nettoie le tag et ignore un tag vide', () => {
     expect(addTag(['a'], '  factures  ')).toEqual({ tags: ['a', 'factures'] });
     expect(addTag(['a'], ' 　 ')).toEqual({ tags: ['a'] });
+  });
+
+  test('retire aussi les espaces insécables et le BOM, comme le serveur', () => {
+    expect(addTag([], '\u00A0a\u202F')).toEqual({ tags: ['a'] });
+    expect(addTag([], '\uFEFFb\uFEFF')).toEqual({ tags: ['b'] });
+    expect(addTag(['a'], '\u00A0\u202F\uFEFF')).toEqual({ tags: ['a'] });
   });
 
   test('refuse un doublon d’une autre casse', () => {
@@ -30,11 +36,5 @@ describe('addTag', () => {
     const tags = ['a'];
     addTag(tags, 'b');
     expect(tags).toEqual(['a']);
-  });
-});
-
-describe('sortTags', () => {
-  test('trie sans tenir compte de la casse', () => {
-    expect(sortTags(['b', 'A', 'c', 'B2'])).toEqual(['A', 'b', 'B2', 'c']);
   });
 });

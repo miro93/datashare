@@ -2,8 +2,8 @@
 export const MAX_TAGS = 20;
 export const MAX_TAG_LENGTH = 30;
 
-/** Retire les blancs de début et de fin, y compris les espaces Unicode (insécable, ponctuation large…). */
-const trim = (value: string): string => value.replace(/^[\s\p{Zs}]+|[\s\p{Zs}]+$/gu, '');
+/** Retire les blancs de début et de fin, y compris les espaces Unicode (insécable, ponctuation large…) et le BOM. */
+const trim = (value: string): string => value.replace(/^[\s\p{Zs}\uFEFF]+|[\s\p{Zs}\uFEFF]+$/gu, '');
 
 /**
  * Ajoute un tag nettoyé à la liste. Sans modifier le tableau reçu : renvoie la nouvelle liste,
@@ -20,9 +20,4 @@ export function addTag(tags: string[], raw: string): { tags: string[]; error?: s
   if (tags.some((existing) => existing.toLowerCase() === key)) return { tags, error: 'Ce tag est déjà présent' };
   if (tags.length >= MAX_TAGS) return { tags, error: `Un fichier porte au plus ${MAX_TAGS} tags` };
   return { tags: [...tags, tag] };
-}
-
-/** Tri sans tenir compte de la casse, comme le serveur. */
-export function sortTags(tags: string[]): string[] {
-  return [...tags].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
