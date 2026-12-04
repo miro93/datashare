@@ -92,6 +92,8 @@ class TagRepositoryTests {
         repository.replaceLinks(file, List.of(t2, t3));
 
         assertThat(repository.labelsByFile(List.of(file))).containsEntry(file, List.of("t2", "t3"));
+        // t1 n'est plus porté par aucun fichier : le trigger l'a supprimé.
+        assertThat(repository.labelsOf(userA)).containsExactly("t2", "t3");
     }
 
     @Test

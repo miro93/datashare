@@ -514,4 +514,31 @@ class MyFilesControllerTests {
                 .andExpect(jsonPath("$.tags[0]").value("Factures"));
     }
 
+    @Test
+    void anotherUsersTagInAnotherCaseIsNeitherReusedNorChanged() throws Exception {
+        UUID a = UUID.randomUUID();
+        long ownerA = createUser(a);
+        UUID b = UUID.randomUUID();
+        long ownerB = createUser(b);
+        String aToken = token();
+        insertFile(aToken, ownerA, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        String bToken = token();
+        insertFile(bToken, ownerB, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
+        tag(bToken, ownerB, "secret");
+
+        putTags(aToken, a, "{\"tags\":[\"SECRET\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags.length()").value(1))
+                .andExpect(jsonPath("$.tags[0]").value("SECRET"));
+
+        this.mvc.perform(get("/api/v1/tags").with(jwt().jwt(j -> j.subject(a.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0]").value("SECRET"));
+        this.mvc.perform(get("/api/v1/tags").with(jwt().jwt(j -> j.subject(b.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0]").value("secret"));
+    }
+
 }
