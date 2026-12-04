@@ -10,7 +10,8 @@
 | Bout en bout | Playwright (ordinateur et mobile) | Parcours réels dans un navigateur, à travers Traefik, Keycloak et l'API | `frontend/tests/e2e` |
 
 Il n'y a pas de suite de tests d'acceptation séparée : les scénarios de bout en bout sont
-nommés par user story et vérifient leurs critères d'acceptation.
+nommés par user story et vérifient leurs critères d'acceptation. Un critère invisible dans le
+navigateur (hachage, propriétaire en base) renvoie à son test d'intégration back-end.
 
 ## Critères d'acceptation couverts
 
@@ -35,6 +36,15 @@ nommés par user story et vérifient leurs critères d'acceptation.
 | US05 | Un fichier supprimé disparaît de la liste et son lien ne fonctionne plus | même scénario (suppression par le bouton sur ordinateur, par le menu « ⋮ » sur mobile) |
 | US05 | La suppression demande une confirmation | `annuler la confirmation garde le fichier` |
 | US05 | Mon espace est réservé aux utilisateurs connectés | `un visiteur qui ouvre /mon-espace se connecte puis y revient` |
+| US06 | La suppression efface le fichier stocké et ses métadonnées, sans retour possible | `un utilisateur retrouve son dépôt dans Mon espace, l’ouvre puis le supprime` (le lien ne fonctionne plus) ; intégration : `theOwnerDeletesHisFile` |
+| US06 | Seuls les fichiers non expirés sont affichés par défaut | même scénario (onglet « Actifs » ouvert d'emblée) ; intégration : `aUserSeesOnlyHisActiveFilesNewestFirst` |
+| US06 | La suppression demande une confirmation côté front | `annuler la confirmation garde le fichier` |
+| US06 | Un utilisateur ne supprime que ses propres fichiers | intégration : `anotherUserCannotDeleteIt`, `anAnonymousFileCannotBeDeleted` |
+| US07 | Un visiteur non connecté dépose un fichier et obtient un lien | `un visiteur dépose un fichier puis le télécharge par le lien obtenu` |
+| US07 | Le fichier anonyme n'est lié à aucun utilisateur | intégration : `anAnonymousUploadReturnsTheDownloadLink` |
+| US09 | Le mot de passe est exigé au téléchargement | `un fichier protégé exige son mot de passe` |
+| US09 | Le mot de passe est stocké haché | intégration : `passwordAndLifetimeAreApplied` |
+| US09 | Minimum 6 caractères | intégration : `aPasswordUnderSixCharactersIsAValidationError` |
 
 Un test est accepté s'il passe en local et en CI ; une pull request n'est fusionnée que si
 tous les niveaux sont verts.
