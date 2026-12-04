@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { getAccessToken, initAuth, login, logout, useAuth } from '@/auth/auth';
+import { forgetSession, getAccessToken, initAuth, login, logout, useAuth } from '@/auth/auth';
 
 const mocks = vi.hoisted(() => {
   const keycloak = {
@@ -178,5 +178,26 @@ describe('auth', () => {
     await initAuth();
     expect(useAuth().state.ready).toBe(true);
     expect(useAuth().state.authenticated).toBe(false);
+  });
+
+  test("une session refusée par l'API est oubliée localement, sans passer par Keycloak", async () => {
+    mocks.native.value = true;
+    mocks.keycloak.init.mockImplementation(async () => {
+      mocks.keycloak.authenticated = true;
+      mocks.keycloak.token = 'jeton-acces';
+      return true;
+    });
+    mocks.keycloak.updateToken.mockResolvedValue(false);
+    await initAuth();
+
+    await forgetSession();
+
+    expect(useAuth().state.authenticated).toBe(false);
+    expect(useAuth().state.profile).toBeNull();
+    expect(mocks.keycloak.clearToken).toHaveBeenCalledOnce();
+    expect(mocks.store.clear).toHaveBeenCalled();
+    expect(mocks.keycloak.logout).not.toHaveBeenCalled();
+    expect(mocks.keycloak.login).not.toHaveBeenCalled();
+    expect(mocks.browserOpen).not.toHaveBeenCalled();
   });
 });

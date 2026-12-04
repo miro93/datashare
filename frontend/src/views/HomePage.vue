@@ -7,6 +7,9 @@
         <main class="ds-main" :class="{ 'ds-main--card': file }">
           <UploadCard v-if="file" :file="file" @change="pickFile" />
           <template v-else>
+            <AppCallout v-if="sessionExpired" tone="warning" role="status" class="ds-session">
+              Votre session a expiré. Reconnectez-vous.
+            </AppCallout>
             <h1 class="ds-title">Tu veux partager un fichier ?</h1>
             <div class="ds-halo">
               <button type="button" class="ds-upload ds-focusable" aria-label="Ajouter un fichier" @click="pickFile">
@@ -25,15 +28,21 @@
 
 <script setup lang="ts">
 import { IonContent, IonPage } from '@ionic/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
 import uploadCloud from '@/assets/upload-cloud.svg';
+import AppCallout from '@/components/AppCallout.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import UploadCard from '@/components/UploadCard.vue';
 import { homeResets } from '@/navigation/homeReset';
 
 const picker = ref<HTMLInputElement | null>(null);
+const route = useRoute();
+
+/** Retour depuis une page réservée dont la session a expiré (voir MyFilesPage). */
+const sessionExpired = computed(() => route.query.session === 'expired');
 const file = ref<File | null>(null);
 
 // Le logo vide l'accueil : la carte disparaît, ce qui annule un envoi en cours.
@@ -82,6 +91,10 @@ function onPicked(): void {
   line-height: 40px;
   text-align: center;
   color: var(--ds-black);
+}
+
+.ds-session {
+  max-width: 544px;
 }
 
 .ds-halo {

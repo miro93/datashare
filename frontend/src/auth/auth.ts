@@ -130,6 +130,15 @@ export async function logout(): Promise<void> {
   }
 }
 
+/**
+ * Oublie localement une session que l'API refuse (401) alors que le jeton semblait encore valide :
+ * l'utilisateur redevient visiteur sans que Keycloak soit ouvert.
+ */
+export async function forgetSession(): Promise<void> {
+  await onSignedOut();
+  keycloak.clearToken();
+}
+
 const publicState = readonly(state);
 
 export function useAuth(): { state: typeof publicState; login: typeof login; logout: typeof logout } {
