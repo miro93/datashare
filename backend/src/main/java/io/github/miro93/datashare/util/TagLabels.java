@@ -22,8 +22,8 @@ public final class TagLabels {
 
     /**
      * Nettoie la liste brute : blancs de début et de fin retirés (espaces Unicode et BOM compris),
-     * libellés vides ignorés, doublons fusionnés sans tenir compte de la casse ({@link Locale#ROOT}, comme {@code lower()} de l'index
-     * unique) en gardant la première écriture rencontrée.
+     * libellés vides ignorés, doublons fusionnés sans tenir compte de la casse ({@link Locale#ROOT},
+     * comme {@code lower()} de l'index unique) en gardant la première écriture rencontrée.
      *
      * @throws TagExceptions.Invalid si un libellé dépasse 30 caractères Unicode (points de code) ou
      *                               contient une virgule, ou s'il reste plus de 20 tags
