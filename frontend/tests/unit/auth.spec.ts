@@ -94,6 +94,11 @@ describe('auth', () => {
     expect(mocks.browserOpen).not.toHaveBeenCalled();
   });
 
+  test('sur le web, la connexion ramène à la page demandée', async () => {
+    await login('/mon-espace');
+    expect(mocks.keycloak.login).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/mon-espace` });
+  });
+
   test("dans l'app native, la connexion s'ouvre dans le navigateur du système avec le lien profond", async () => {
     mocks.native.value = true;
     mocks.keycloak.createLoginUrl.mockResolvedValue('https://auth.example/login');
