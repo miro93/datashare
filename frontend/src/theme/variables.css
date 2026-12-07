@@ -51,3 +51,13 @@
   outline: 2px solid var(--ds-night);
   outline-offset: 2px;
 }
+
+/* Fenêtre « Tags de <nom> » (issue #32) : sur ordinateur, ajustée à son contenu plutôt qu'à la
+   taille par défaut d'ion-modal. Sur mobile, elle reste en plein écran. */
+@media (min-width: 768px) {
+  ion-modal.ds-tags-modal {
+    --height: fit-content;
+    --width: min(480px, 90%);
+    --border-radius: 16px;
+  }
+}

@@ -222,6 +222,7 @@ async function editTags(file: FileSummary): Promise<void> {
   const modal = await modalController.create({
     component: TagsEditor,
     componentProps: { file, onSaving: (value: boolean) => (saving = value) },
+    cssClass: 'ds-tags-modal',
     // Pendant l'envoi, ni le fond, ni Échap, ni le geste ne ferment la fenêtre : la réponse serait perdue.
     canDismiss: async (_data?: unknown, role?: string) => !saving || EDITOR_RESULTS.includes(role ?? ''),
   });
