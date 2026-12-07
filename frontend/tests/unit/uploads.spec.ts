@@ -174,6 +174,16 @@ describe('uploadFile', () => {
     expect(error).toMatchObject({ kind: 'too-many-uploads', retryAfterSeconds: 120 });
   });
 
+  test('un 201 au corps illisible donne « failed » au lieu de bloquer', async () => {
+    // Issue #14 : page HTML d'un proxy, ou corps tronqué.
+    const { handle, xhr } = await start();
+    xhr.status = 201;
+    xhr.responseText = '<html>Bad gateway</html>';
+    xhr.onload?.();
+
+    await expect(handle.promise).rejects.toMatchObject({ kind: 'failed' });
+  });
+
   test('une coupure réseau donne « failed »', async () => {
     const { handle, xhr } = await start();
 

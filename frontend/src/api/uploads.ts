@@ -88,8 +88,16 @@ export function uploadFile(file: File, options: UploadOptions, onProgress: (perc
         if (event.lengthComputable) onProgress(Math.floor((event.loaded / event.total) * 100));
       };
       request.onload = () => {
-        if (request.status === 201) resolve(JSON.parse(request.responseText) as FileCreated);
-        else reject(errorOf(request));
+        if (request.status !== 201) {
+          reject(errorOf(request));
+          return;
+        }
+        // Un 201 au corps illisible (page d'un proxy, corps tronqué) ne doit pas laisser l'envoi bloqué.
+        try {
+          resolve(JSON.parse(request.responseText) as FileCreated);
+        } catch {
+          reject(new UploadError('failed'));
+        }
       };
       request.onerror = () => reject(new UploadError('failed'));
       request.onabort = () => reject(aborted());

@@ -70,8 +70,10 @@
       </div>
 
       <div v-if="sending" class="ds-progress">
-        <progress :value="percent" max="100" aria-label="Progression de l'envoi">{{ percent }} %</progress>
-        <span aria-hidden="true">Envoi… {{ percent }} %</span>
+        <!-- À 100 %, le serveur enregistre et analyse le fichier : barre sans pourcentage. -->
+        <progress v-if="scanning" aria-label="Analyse du fichier" />
+        <progress v-else :value="percent" max="100" aria-label="Progression de l'envoi">{{ percent }} %</progress>
+        <span aria-hidden="true">{{ scanning ? 'Analyse du fichier…' : `Envoi… ${percent} %` }}</span>
       </div>
 
       <AppCallout v-if="submitError" tone="error" role="alert">{{ submitError }}</AppCallout>
@@ -125,13 +127,25 @@ let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 const tooLarge = computed(() => props.file.size > MAX_UPLOAD_BYTES);
 const empty = computed(() => props.file.size === 0);
 const canSubmit = computed(() => !sending.value && !tooLarge.value && !empty.value);
+const scanning = computed(() => sending.value && percent.value >= 100);
 
 watch(
   () => props.file,
   () => {
     submitError.value = '';
+    passwordError.value = '';
   },
 );
+
+/** Pendant un envoi, le navigateur demande confirmation avant de quitter ou recharger la page. */
+function confirmLeave(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
+
+watch(sending, (active) => {
+  if (active) window.addEventListener('beforeunload', confirmLeave);
+  else window.removeEventListener('beforeunload', confirmLeave);
+});
 
 function messageOf(error: UploadError): string {
   switch (error.kind) {
@@ -202,6 +216,7 @@ async function copyLink(): Promise<void> {
 }
 
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', confirmLeave);
   upload?.abort();
   clearTimeout(copiedTimer);
 });
