@@ -18,7 +18,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -105,10 +104,10 @@ public class MyFilesService {
         }
         // Une seule requête pour tous les tags de la liste.
         Map<Long, List<String>> labels = this.tags.labelsByFile(owned.stream().map(FileData::getId).toList());
-        String wanted = tag == null || tag.isEmpty() ? null : tag.toLowerCase(Locale.ROOT);
+        String wanted = tag == null || tag.isEmpty() ? null : TagLabels.lowerCase(tag);
         return owned.stream()
                 .filter(file -> wanted == null || labels.getOrDefault(file.getId(), List.of()).stream()
-                        .anyMatch(label -> label.toLowerCase(Locale.ROOT).equals(wanted)))
+                        .anyMatch(label -> TagLabels.lowerCase(label).equals(wanted)))
                 .map(file -> summaryOf(file, now, labels.getOrDefault(file.getId(), List.of())))
                 .toList();
     }

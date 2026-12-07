@@ -124,7 +124,8 @@ l'[issue #40](https://github.com/miro93/datashare/issues/40) et re-scanné chaqu
 
 ## Protections vérifiées pendant les tests
 
-- Le JWT est contrôlé (signature, émetteur, audience) : un jeton émis par Keycloak sur une autre
+- Le JWT est contrôlé (signature, émetteur, audience ; depuis l'issue #27, un sujet qui n'est pas un
+  UUID est aussi refusé avec 401) : un jeton émis par Keycloak sur une autre
   adresse (`127.0.0.1:8081` au lieu de `https://localhost`) est refusé avec 401.
 - Limite de débit par adresse IP : sur 301 requêtes envoyées en 30 s depuis une seule adresse,
   179 passent et 122 reçoivent 429 avec `Retry-After`, comme le prévoit le seau de 120 jetons

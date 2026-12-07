@@ -14,12 +14,16 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import software.amazon.awssdk.core.exception.SdkClientException;
 
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -77,8 +81,7 @@ class MyFilesControllerTests {
     private void tag(String token, long ownerId, String... labels) {
         long fileId = this.jdbc.sql("SELECT id_fichier FROM fichier WHERE jeton = ?").param(token)
                 .query(Long.class).single();
-        this.tagRepository.replaceLinks(fileId, java.util.Arrays.stream(labels)
-                .map(label -> this.tagRepository.findOrCreate(ownerId, label)).toList());
+        TagFixtures.tagFile(this.tagRepository, fileId, ownerId, labels);
     }
 
     private String storageKeyOf(String token) {
@@ -378,13 +381,13 @@ class MyFilesControllerTests {
         this.mvc.perform(delete(FILES + "/" + token())).andExpect(status().isUnauthorized());
     }
 
-    private org.springframework.test.web.servlet.ResultActions putTags(String token, UUID caller, String body)
+    private ResultActions putTags(String token, UUID caller, String body)
             throws Exception {
         return this.mvc.perform(put(FILES + "/" + token + "/tags").with(jwt().jwt(j -> j.subject(caller.toString())))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    private java.util.List<String> labelsOfFile(String token) {
+    private List<String> labelsOfFile(String token) {
         return this.jdbc.sql("SELECT t.libelle FROM tag t JOIN fichier_tag ft ON ft.id_tag = t.id_tag "
                         + "JOIN fichier f ON f.id_fichier = ft.id_fichier WHERE f.jeton = ? ORDER BY t.libelle")
                 .param(token).query(String.class).list();
@@ -481,8 +484,8 @@ class MyFilesControllerTests {
         String token = token();
         insertFile(token, owner, Instant.now(), Instant.now().plus(1, ChronoUnit.DAYS));
         tag(token, owner, "keep");
-        String tooMany = "[" + java.util.stream.IntStream.range(0, 21).mapToObj(i -> "\"t" + i + "\"")
-                .collect(java.util.stream.Collectors.joining(",")) + "]";
+        String tooMany = "[" + IntStream.range(0, 21).mapToObj(i -> "\"t" + i + "\"")
+                .collect(Collectors.joining(",")) + "]";
 
         for (String tags : new String[]{"[\"" + "x".repeat(31) + "\"]", "[\"a,b\"]", tooMany}) {
             putTags(token, a, "{\"tags\":" + tags + "}")

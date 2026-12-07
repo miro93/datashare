@@ -1,26 +1,9 @@
 import type { Locator } from '@playwright/test';
 
+import { newEmail, PASSWORD, signUp } from './accounts';
 import { expect, test, type Page } from './fixtures';
 
-const PASSWORD = 'Tr0ub4dour&Violette';
 const FILE_NAME = 'compte-rendu.txt';
-
-/** Email unique par test : chaque scénario crée son propre compte. */
-function newEmail(): string {
-  return `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.org`;
-}
-
-/** Crée un compte depuis l'accueil : l'utilisateur revient connecté sur DataShare. */
-async function signUp(page: Page, email: string): Promise<void> {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Se connecter' }).click();
-  await page.getByRole('link', { name: 'Créer un compte' }).click();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
-  await page.getByLabel('Vérification du mot de passe').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  await expect(page.getByRole('button', { name: 'Déconnexion' })).toBeVisible();
-}
 
 /** Dépose un fichier depuis l'accueil (durée par défaut : 7 jours) et renvoie le chemin de son lien. */
 async function upload(page: Page): Promise<string> {

@@ -15,7 +15,7 @@ avec quelle procédure, et les risques à surveiller.
 | Actions GitHub de la CI | — | `.github/workflows` | Dependabot (Actions) |
 | Images Docker | Traefik 3.8, PostgreSQL 18, Keycloak 26.8.2, RustFS 1.0.7, ClamAV 1.5 | `compose.yaml` | Scan Trivy, notes de version |
 | Signatures antivirus | — | volume `clamav-data` | `freshclam`, intégré à l'image ClamAV |
-| Schéma de base | 7 migrations Flyway | `backend/src/main/resources/db/migration` | Évolutions de l'application |
+| Schéma de base | 9 migrations Flyway | `backend/src/main/resources/db/migration` | Évolutions de l'application |
 | Realm Keycloak | — | `infra/keycloak/datashare-realm.json` | Évolutions de l'application |
 
 ## Fréquence
@@ -62,7 +62,7 @@ découverts dans les premiers jours.
 
 ### Modifier le schéma de base
 
-Toujours par une **nouvelle** migration Flyway `V8__…sql`, jamais en modifiant une migration
+Toujours par une **nouvelle** migration Flyway `V10__…sql`, jamais en modifiant une migration
 déjà appliquée : Flyway refuserait de démarrer (somme de contrôle différente). Les tests
 d'intégration rejouent toutes les migrations sur un PostgreSQL neuf (Testcontainers).
 
@@ -92,7 +92,7 @@ base concernée est obligatoire.
 | Vulnérabilité sans correctif dans une image de base | Élevée | Variable | Scan hebdomadaire, issue de suivi, épinglage par digest en production |
 | Signatures ClamAV périmées (freshclam bloqué) | Faible | Élevé : virus récents non détectés | Surveiller les journaux de `freshclam` |
 | Montée de version de PostgreSQL sans sauvegarde | Faible | Critique : perte de données | Sauvegarde obligatoire avant toute montée |
-| Purge quotidienne en échec | Faible | Moyen : stockage qui grossit, fichiers expirés conservés | File de suppression retentée, journaux de la tâche ([issue #26](https://github.com/miro93/datashare/issues/26)) |
+| Purge quotidienne en échec | Faible | Moyen : stockage qui grossit, fichiers expirés conservés | Clé en échec reportée sans bloquer la file, avertissement après 10 essais, circuit breaker si S3 est en panne |
 | Dépendance abandonnée par ses mainteneurs | Faible | Moyen | Vérifier l'activité du projet avant d'ajouter une dépendance |
 
 ## Dette connue
@@ -101,5 +101,4 @@ Les points différés sont suivis en issues GitHub, notamment :
 
 - [#40](https://github.com/miro93/datashare/issues/40) vulnérabilités restantes des images Docker ;
 - [#41](https://github.com/miro93/datashare/issues/41) `tar@7` via `@capacitor/cli` ;
-- [#44](https://github.com/miro93/datashare/issues/44) découpage du bundle JavaScript du front ;
-- [#26](https://github.com/miro93/datashare/issues/26) une clé de stockage en échec permanent bloque la file de suppression.
+- [#44](https://github.com/miro93/datashare/issues/44) découpage du bundle JavaScript du front.

@@ -73,9 +73,11 @@ class TagLabelsUnitTests {
     }
 
     @Test
-    void caseFoldingUsesTheRootLocale() {
-        // « İ » (I point en chef) devient « i̇ » (i + point combinant) avec Locale.ROOT.
-        assertThat(TagLabels.clean(List.of("İstanbul", "i̇stanbul"))).containsExactly("İstanbul");
+    void caseFoldingFollowsTheUniqueIndexNotTheLocale() {
+        // « İ » devient « i » comme dans PostgreSQL, et non « i̇ » (i + point combinant) comme
+        // String.toLowerCase : « i̇stanbul » est donc un autre tag, comme pour l'index unique.
+        assertThat(TagLabels.clean(List.of("İstanbul", "istanbul", "i̇stanbul")))
+                .containsExactly("İstanbul", "i̇stanbul");
     }
 
     @Test
@@ -85,6 +87,20 @@ class TagLabelsUnitTests {
                         .extractingByKey("errors")
                         .isEqualTo(List.of(Map.of("field", "tags",
                                 "message", "Un tag ne peut pas contenir de virgule"))));
+    }
+
+    @Test
+    void mergesLabelsLikeTheLowerOfPostgresql() {
+        // Issue #30 : sigma final grec et I pointé turc, mis en minuscules caractère par caractère.
+        assertThat(TagLabels.clean(List.of("ΟΔΟΣ", "οδοσ"))).containsExactly("ΟΔΟΣ");
+        assertThat(TagLabels.clean(List.of("İzmir", "izmir"))).containsExactly("İzmir");
+    }
+
+    @Test
+    void lowerCaseMapsEachCharacterSeparately() {
+        assertThat(TagLabels.lowerCase("ΟΔΟΣ")).isEqualTo("οδοσ");
+        assertThat(TagLabels.lowerCase("İ")).isEqualTo("i");
+        assertThat(TagLabels.lowerCase("Été 😀")).isEqualTo("été 😀");
     }
 
 }

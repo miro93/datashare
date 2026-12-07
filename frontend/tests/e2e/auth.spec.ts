@@ -1,11 +1,5 @@
+import { newEmail, PASSWORD } from './accounts';
 import { expect, test, type Page } from './fixtures';
-
-const PASSWORD = 'Tr0ub4dour&Violette';
-
-/** Email unique par test : chaque scénario crée son propre compte. */
-function newEmail(): string {
-  return `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.org`;
-}
 
 async function openRegistration(page: Page): Promise<void> {
   await page.goto('/');

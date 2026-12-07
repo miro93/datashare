@@ -31,6 +31,8 @@ dependencies {
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("org.flywaydb:flyway-database-postgresql")
+    // Module cœur seul, utilisé par programme : ni AOP ni starter Spring.
+    implementation("io.github.resilience4j:resilience4j-circuitbreaker:2.4.0")
     implementation("xyz.capybara:clamav-client:2.3.0")
     implementation(platform("software.amazon.awssdk:bom:2.59.15"))
     implementation("software.amazon.awssdk:s3")
@@ -117,16 +119,15 @@ tasks.check {
     dependsOn("jacocoAllTestsReport")
 }
 
-tasks.register("jacocoAgentPath") {
+// Tâche Sync plutôt qu'un copy {} dans doLast : compatible avec le cache de configuration.
+tasks.register<Sync>("jacocoAgentPath") {
     description = "Affiche le chemin de l'agent JaCoCo à passer à la JVM (-javaagent)."
     group = "verification"
-    val agentJar = configurations["jacocoAgent"]
-    val target = layout.buildDirectory.dir("jacoco-agent")
-    doLast {
-        copy {
-            from(zipTree(agentJar.singleFile)) { include("jacocoagent.jar") }
-            into(target)
-        }
-        println(target.get().file("jacocoagent.jar").asFile.absolutePath)
-    }
+    val agentArchive: FileCollection = configurations["jacocoAgent"]
+    from({ zipTree(agentArchive.singleFile) }) { include("jacocoagent.jar") }
+    into(layout.buildDirectory.dir("jacoco-agent"))
+    val agentJar = layout.buildDirectory.file("jacoco-agent/jacocoagent.jar")
+    // Toujours exécutée : le chemin doit s'afficher même quand l'agent est déjà extrait.
+    doNotTrackState("Affiche le chemin de l'agent à chaque appel")
+    doLast { println(agentJar.get().asFile.absolutePath) }
 }

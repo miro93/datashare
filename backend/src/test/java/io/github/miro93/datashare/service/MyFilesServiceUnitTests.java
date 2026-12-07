@@ -140,7 +140,7 @@ class MyFilesServiceUnitTests {
     }
 
     @Test
-    void summariesCarryTheirTagsSortedIgnoringCase() {
+    void summariesCarryTheLabelsOfTheRepository() {
         ownerHas(fileWithId(1L, "a", NOW.plusSeconds(1)), fileWithId(2L, "b", NOW.plusSeconds(1)));
         given(this.tags.labelsByFile(any())).willReturn(Map.of(1L, List.of("alpha", "Beta")));
 

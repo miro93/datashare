@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -221,6 +222,22 @@ class FileControllerTests {
                 .andExpect(jsonPath("$[0].tags.length()").value(2))
                 .andExpect(jsonPath("$[0].tags[0]").value("factures"))
                 .andExpect(jsonPath("$[0].tags[1]").value("Perso"));
+    }
+
+    @Test
+    void tagsSentAsMultipartPartsAreDecodedAsUtf8() throws Exception {
+        // .param() contourne le découpage multipart de Tomcat : ici, de vraies parties encodées en UTF-8.
+        UUID keycloakId = UUID.randomUUID();
+
+        MvcResult result = this.mvc
+                .perform(multipart(FILES).file(report())
+                        .part(new MockPart("tags", "été".getBytes(StandardCharsets.UTF_8)))
+                        .part(new MockPart("tags", "Ünïcødé ✓".getBytes(StandardCharsets.UTF_8)))
+                        .with(jwt().jwt(token -> token.subject(keycloakId.toString()))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        assertThat(tagsOf(result)).containsExactly("été", "Ünïcødé ✓");
     }
 
     @Test

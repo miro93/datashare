@@ -3,7 +3,7 @@ package io.github.miro93.datashare.service;
 import io.github.miro93.datashare.repository.TagRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -11,6 +11,7 @@ import org.springframework.util.Assert;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -21,8 +22,10 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class TagService {
 
-    /** SQLState PostgreSQL d'une violation de clé étrangère. */
-    private static final String FOREIGN_KEY_VIOLATION = "23503";
+    /**
+     * SQLState PostgreSQL rejoués : violation de clé étrangère (23503) et interblocage (40P01).
+     */
+    private static final Set<String> RETRIED_SQL_STATES = Set.of("23503", "40P01");
 
     private final TagRepository tags;
 
@@ -43,10 +46,12 @@ public class TagService {
     }
 
     /**
-     * Exécute {@code work} dans une transaction. Si un tag est supprimé par une autre requête entre sa
-     * récupération et la pose du lien (violation de clé étrangère, SQLState 23503), le travail est rejoué
-     * une fois dans une nouvelle transaction : PostgreSQL annule la transaction fautive, on ne peut pas
-     * rejouer dedans. Les autres erreurs ne sont pas rejouées.
+     * Exécute {@code work} dans une transaction. Le travail est rejoué une fois dans une nouvelle
+     * transaction si un tag est supprimé par une autre requête entre sa récupération et la pose du lien
+     * (violation de clé étrangère, SQLState 23503), ou si PostgreSQL détecte un interblocage avec le
+     * trigger de nettoyage des tags (40P01) : les tags sont verrouillés dans l'ordre de saisie par
+     * l'application, mais par identifiant dans le trigger. PostgreSQL annule la transaction fautive, on
+     * ne peut pas rejouer dedans. Les autres erreurs ne sont pas rejouées.
      * <p>
      * Le verrou pris par le trigger sur les tags orphelins (V6) et celui pris sur le fichier par
      * {@link MyFilesService#replaceTags} rendent ce cas très improbable : le nouvel essai n'est qu'un
@@ -60,19 +65,20 @@ public class TagService {
                 "inTransactionWithRetry doit être appelé hors de toute transaction");
         try {
             return this.transaction.execute(status -> work.get());
-        } catch (DataIntegrityViolationException e) {
-            if (!isForeignKeyViolation(e)) {
+        } catch (DataAccessException e) {
+            if (!isRetried(e)) {
                 throw e;
             }
-            log.info("Tag supprimé pendant l'opération, nouvel essai ({})", e.getClass().getSimpleName());
+            log.info("Conflit avec une opération concurrente sur les tags, nouvel essai ({})",
+                    e.getClass().getSimpleName());
             return this.transaction.execute(status -> work.get());
         }
     }
 
     /** Cherche le SQLState dans les causes : Spring enveloppe l'exception JDBC d'origine. */
-    private static boolean isForeignKeyViolation(Throwable error) {
+    private static boolean isRetried(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sql && FOREIGN_KEY_VIOLATION.equals(sql.getSQLState())) {
+            if (cause instanceof SQLException sql && RETRIED_SQL_STATES.contains(sql.getSQLState())) {
                 return true;
             }
         }

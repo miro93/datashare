@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { addTag, MAX_TAG_LENGTH, MAX_TAGS } from '@/utils/tags';
+import { addTag, lowerCase, MAX_TAG_LENGTH, MAX_TAGS } from '@/utils/tags';
 
 describe('addTag', () => {
   test('nettoie le tag et ignore un tag vide', () => {
@@ -36,5 +36,18 @@ describe('addTag', () => {
     const tags = ['a'];
     addTag(tags, 'b');
     expect(tags).toEqual(['a']);
+  });
+
+  test('compare les tags comme lower() de PostgreSQL, caractère par caractère', () => {
+    // Issue #30 : sigma final grec et I pointé turc.
+    expect(addTag(['ΟΔΟΣ'], 'οδοσ').error).toBe('Ce tag est déjà présent');
+    expect(addTag(['İzmir'], 'izmir').error).toBe('Ce tag est déjà présent');
+    expect(addTag(['İstanbul'], 'i̇stanbul').error).toBeUndefined();
+  });
+
+  test('met en minuscules comme le serveur', () => {
+    expect(lowerCase('ΟΔΟΣ')).toBe('οδοσ');
+    expect(lowerCase('İ')).toBe('i');
+    expect(lowerCase('Été 😀')).toBe('été 😀');
   });
 });

@@ -60,7 +60,7 @@ L'ensemble est décrit dans un Docker Compose pour le développement et la démo
   uploads anonymes. Les compteurs de l'API sont en mémoire, donc valables pour une seule
   instance.
 - **API fermée par défaut** : toute requête sans JWT valide (signature, expiration, émetteur,
-  audience `datashare-api`) est refusée, sauf les endpoints publics listés explicitement.
+  audience `datashare-api`, sujet UUID) est refusée, sauf les endpoints publics listés explicitement.
   CORS limité aux origines du front et des apps, en-têtes de sécurité stricts, erreurs sans
   détail interne.
 - **Comptes** : mot de passe de 8 caractères minimum avec majuscule, minuscule, chiffre et
@@ -97,7 +97,10 @@ Une tâche planifiée dans l'API s'exécute chaque jour :
 
 Entre l'expiration et le passage de la purge, l'API refuse déjà le téléchargement en
 comparant la date d'expiration à l'heure courante. La purge traite les lignes par lots de
-100 et une clé de stockage dont la suppression échoue reste en file pour le passage suivant.
+100. Une clé de stockage dont la suppression échoue reste en file, reportée de plus en plus
+loin (1 min, 2, 4… jusqu'à 1 jour) pour laisser passer les autres ; elle est signalée dans les
+journaux à partir de 10 essais. Si le stockage lui-même est en panne, un circuit breaker
+(Resilience4j) suspend les suppressions pendant 10 minutes au lieu d'insister sur chaque clé.
 
 ## 5. Points d'attention
 
