@@ -1,0 +1,4 @@
+Semgrep (image semgrep/semgrep), règles p/default, p/java, p/typescript, p/docker-compose
+Cibles : backend/src, frontend/src, compose.yaml, infra, .github
+Fichiers analysés : 110
+Résultats : 0 — erreurs : 0

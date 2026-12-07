@@ -1,0 +1,4 @@
+Échantillon toutes les 2 s pendant le test de charge (ps : RSS, %CPU d'un cœur)
+JVM : RSS max 455 Mo, CPU moyen 27 %
+natif : RSS max 160 Mo, CPU moyen 19 %
+JVM premier lancement (ancien seuil) : RSS max 271 Mo, CPU moyen 16 %
