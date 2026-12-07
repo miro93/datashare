@@ -35,3 +35,10 @@ updates:
     # Attendre 7 jours avant de proposer une version qui vient d'être publiée.
     cooldown:
       default-days: 7
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    # Attendre 7 jours avant de proposer une version qui vient d'être publiée.
+    cooldown:
+      default-days: 7
