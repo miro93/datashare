@@ -42,6 +42,7 @@ const profile = { id: 'b2c7…', email: 'claire@example.org', hasAvatar: false }
 
 describe('auth', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     vi.clearAllMocks();
     mocks.native.value = false;
     mocks.keycloak.authenticated = false;
@@ -108,6 +109,44 @@ describe('auth', () => {
     });
     expect(mocks.browserOpen).toHaveBeenCalledWith({ url: 'https://auth.example/login' });
     expect(mocks.keycloak.login).not.toHaveBeenCalled();
+  });
+
+  test("dans l'app native, la page demandée est revisitée après le retour de Keycloak", async () => {
+    // Issue #24.
+    mocks.native.value = true;
+    mocks.keycloak.createLoginUrl.mockResolvedValue('https://auth.example/login');
+    mocks.store.load.mockResolvedValue(undefined);
+    mocks.keycloak.init.mockResolvedValue(false);
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...window.location, origin: window.location.origin, replace });
+    await initAuth();
+    const listener = mocks.addListener.mock.calls[0][1] as (event: { url: string }) => void;
+
+    await login('/mon-espace?tag=factures');
+    listener({ url: 'io.github.miro93.datashare://callback#state=abc&code=xyz' });
+
+    expect(replace).toHaveBeenCalledWith('/mon-espace?tag=factures#state=abc&code=xyz');
+    // Utilisée une seule fois : un retour suivant ramène à l'accueil.
+    listener({ url: 'io.github.miro93.datashare://callback#state=def&code=uvw' });
+    expect(replace).toHaveBeenLastCalledWith('/#state=def&code=uvw');
+    vi.unstubAllGlobals();
+  });
+
+  test("dans l'app native, une page demandée hors de l'app est ignorée", async () => {
+    mocks.native.value = true;
+    mocks.keycloak.createLoginUrl.mockResolvedValue('https://auth.example/login');
+    mocks.store.load.mockResolvedValue(undefined);
+    mocks.keycloak.init.mockResolvedValue(false);
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...window.location, origin: window.location.origin, replace });
+    await initAuth();
+    const listener = mocks.addListener.mock.calls[0][1] as (event: { url: string }) => void;
+
+    await login('//evil.example/piege');
+    listener({ url: 'io.github.miro93.datashare://callback#state=abc&code=xyz' });
+
+    expect(replace).toHaveBeenCalledWith('/#state=abc&code=xyz');
+    vi.unstubAllGlobals();
   });
 
   test("dans l'app native, les jetons enregistrés sont relus puis réenregistrés après connexion", async () => {

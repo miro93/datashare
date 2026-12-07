@@ -78,8 +78,27 @@ async function listenForNativeRedirect(): Promise<void> {
     if (!url.startsWith(config.nativeRedirectUri)) return;
     void Browser.close().catch(() => undefined);
     const fragment = url.split('#')[1];
-    window.location.replace(fragment ? `/#${fragment}` : '/');
+    const page = takePageAfterLogin();
+    window.location.replace(fragment ? `${page}#${fragment}` : page);
   });
+}
+
+/** Page à rouvrir après une connexion native (issue #24) : survit au rechargement de l'app. */
+const PAGE_AFTER_LOGIN = 'datashare.pageAfterLogin';
+
+/** Seul un chemin interne est retenu (« /… » mais pas « //hôte… ») : pas de redirection ouverte. */
+function rememberPageAfterLogin(path: string): void {
+  if (path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')) {
+    sessionStorage.setItem(PAGE_AFTER_LOGIN, path);
+  } else {
+    sessionStorage.removeItem(PAGE_AFTER_LOGIN);
+  }
+}
+
+function takePageAfterLogin(): string {
+  const page = sessionStorage.getItem(PAGE_AFTER_LOGIN) ?? '/';
+  sessionStorage.removeItem(PAGE_AFTER_LOGIN);
+  return page;
 }
 
 export async function initAuth(): Promise<void> {
@@ -110,9 +129,13 @@ export async function initAuth(): Promise<void> {
   }
 }
 
-/** Sur le web, `redirectPath` est la page où Keycloak ramène après la connexion. */
+/**
+ * `redirectPath` est la page à rouvrir après la connexion : Keycloak y ramène sur le web ; dans les
+ * apps natives, elle est retenue jusqu'au retour par lien profond.
+ */
 export async function login(redirectPath = '/'): Promise<void> {
   if (isNative()) {
+    rememberPageAfterLogin(redirectPath);
     await Browser.open({ url: await keycloak.createLoginUrl({ redirectUri: config.nativeRedirectUri }) });
   } else {
     await keycloak.login({ redirectUri: webRedirectUri(redirectPath) });
