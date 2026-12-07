@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9c3333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+<!-- Icône exportée de la maquette Figma (composant Callout). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+<g transform="translate(0.533 0.533)">
+<path d="M7.46667 4.8V7.46667M7.46667 10.1333H7.47333M4.70667 0.8H10.2267L14.1333 4.70667V10.2267L10.2267 14.1333H4.70667L0.8 10.2267V4.70667L4.70667 0.8Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#9C3333"/>
+</g>
+</svg>

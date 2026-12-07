@@ -79,7 +79,7 @@
       <AppCallout v-if="submitError" tone="error" role="alert">{{ submitError }}</AppCallout>
 
       <button type="submit" class="ds-action ds-focusable" :disabled="!canSubmit">
-        <ion-icon :icon="cloudUploadOutline" aria-hidden="true" />
+        <ion-icon :src="uploadCloudButton" aria-hidden="true" />
         Téléverser
       </button>
     </form>
@@ -90,11 +90,13 @@
 import { Clipboard } from '@capacitor/clipboard';
 import { Capacitor } from '@capacitor/core';
 import { IonIcon } from '@ionic/vue';
-import { cloudUploadOutline, copyOutline } from 'ionicons/icons';
+// Icône provisoire (Ionicons) : l'export Figma reste à faire, voir l'issue #19.
+import { copyOutline } from 'ionicons/icons';
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 
 import { UploadError, uploadFile, type FileCreated, type UploadHandle } from '@/api/uploads';
 import fileImage from '@/assets/file-image.svg';
+import uploadCloudButton from '@/assets/upload-cloud-button.svg';
 import { useAuth } from '@/auth/auth';
 import AppCallout from '@/components/AppCallout.vue';
 import TagInput from '@/components/TagInput.vue';
