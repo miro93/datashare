@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataShare — Soutenance</title>
+<style>
+  @page { size: 1600px 900px; margin: 0; }
+  :root { --ink: #13233f; --muted: #5b6475; --accent: #e8604c; --soft: #fdf3ee; --line: #e3e6ec; --ok: #1f8a4c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #ccc; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+  .slide { width: 1600px; height: 900px; background: #fff; position: relative; overflow: hidden;
+           padding: 70px 90px 60px; margin: 0 auto 20px; break-after: page; display: flex; flex-direction: column; }
+  @media print { html, body { background: #fff; } .slide { margin: 0; } }
+  .kicker { color: var(--accent); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 20px; }
+  h1 { font-size: 52px; margin: 8px 0 28px; line-height: 1.1; }
+  h2 { font-size: 26px; margin: 0 0 12px; }
+  p, li { font-size: 25px; line-height: 1.45; }
+  ul { margin: 0; padding-left: 28px; } li { margin-bottom: 8px; }
+  .muted { color: var(--muted); }
+  .num { position: absolute; bottom: 28px; right: 50px; font-size: 16px; color: var(--muted); }
+  .brand { position: absolute; bottom: 28px; left: 90px; font-size: 16px; color: var(--muted); }
+  .bar { position: absolute; top: 0; left: 0; width: 100%; height: 8px; background: var(--accent); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; flex: 1; min-height: 0; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+  .card { background: var(--soft); border-radius: 14px; padding: 24px 28px; }
+  .card p, .card li { font-size: 22px; }
+  .big { font-size: 60px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .big + p { margin-top: 8px; font-size: 21px; }
+  table { border-collapse: collapse; width: 100%; font-size: 21px; }
+  th { text-align: left; background: var(--ink); color: #fff; padding: 9px 12px; font-weight: 600; }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .fig img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .shots figure { margin: 0; } .shots img { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+  .shots figcaption { font-size: 17px; color: var(--muted); margin-top: 6px; }
+  .ok { color: var(--ok); font-weight: 700; }
+  code { font-family: "SF Mono", Menlo, monospace; font-size: .85em; background: #f2f4f7; padding: 1px 6px; border-radius: 5px; }
+  .title { justify-content: center; background: linear-gradient(160deg, #f6c4a4 0%, #e8604c 100%); color: #fff; }
+  .title h1 { font-size: 96px; margin: 10px 0; color: #fff; }
+  .title p { font-size: 30px; color: #fff; }
+  .title .kicker { color: #fff; opacity: .9; }
+  .step { display: flex; gap: 18px; align-items: baseline; margin-bottom: 14px; }
+  .step b { background: var(--accent); color: #fff; border-radius: 50%; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; flex: none; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="kicker">Soutenance · Pilotez le développement d'une solution informatique</div>
+  <h1>DataShare</h1>
+  <p>Prototype de plateforme de transfert sécurisé de fichiers</p>
+  <p style="margin-top:60px;font-size:24px">Murat Turk · référent technique · décembre 2026<br>github.com/miro93/datashare</p>
+</section>
+
+<!-- 2 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Contexte fonctionnel</div>
+  <h1>Partager un fichier, simplement et en sécurité</h1>
+  <div class="cols">
+    <div>
+      <p>Pour des <b>freelances et petites entreprises</b> : envoyer un fichier par un lien temporaire, sans pièce jointe ni compte pour le destinataire.</p>
+      <p>Un <b>MVP en 4 semaines</b>, à présenter aux investisseurs, qui doit montrer qu'on sait aussi le <b>tester, l'analyser et le maintenir</b>.</p>
+    </div>
+    <div class="card">
+      <h2>10 user stories livrées</h2>
+      <ul>
+        <li>Déposer un fichier, avec ou sans compte (US01, US07)</li>
+        <li>Télécharger par lien, avec mot de passe (US02, US09)</li>
+        <li>Inscription et connexion (US03, US04)</li>
+        <li>Mon espace : historique, suppression (US05, US06)</li>
+        <li>Tags et filtre (US08)</li>
+        <li>Expiration de 1 à 7 jours, purge chaque nuit (US10)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="brand">DataShare</div><div class="num">2</div>
+</section>
+
+<!-- 3 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Choix technologiques</div>
+  <h1>Une stack éprouvée, choisie pour la sécurité</h1>
+  <table>
+    <tr><th>Élément</th><th>Choix</th><th>Pourquoi</th></tr>
+    <tr><td>API</td><td>Java 25, Spring Boot 4.2, image native GraalVM</td><td>Spring Security pour les JWT ; démarrage en 0,3 s, mémoire divisée par 3</td></tr>
+    <tr><td>Front et mobile</td><td>Vue 3 + Ionic, Capacitor</td><td>Un seul code pour le web, Android et iOS</td></tr>
+    <tr><td>Données</td><td>PostgreSQL 18, Flyway</td><td>Relations et contraintes d'intégrité ; migrations versionnées</td></tr>
+    <tr><td>Fichiers</td><td>S3 (RustFS en dev, AWS S3 en prod)</td><td>Contenu hors de la base, chiffré au repos, même API partout</td></tr>
+    <tr><td>Comptes</td><td>Keycloak (OIDC + PKCE)</td><td>Mots de passe, politique et anti-force brute délégués à un produit éprouvé</td></tr>
+    <tr><td>Antivirus</td><td>ClamAV</td><td>Local : les fichiers ne quittent pas l'infrastructure</td></tr>
+    <tr><td>Entrée</td><td>Traefik</td><td>HTTPS, en-têtes de sécurité, limite anti-flood</td></tr>
+    <tr><td>Qualité</td><td>GitHub Actions, CodeQL, Dependabot</td><td>Tests et analyses à chaque pull request</td></tr>
+  </table>
+  <div class="brand">DataShare</div><div class="num">3</div>
+</section>
+
+<!-- 4 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Architecture</div>
+  <h1>Un seul point d'entrée, tout le reste en interne</h1>
+  <div class="fig"><img src="diagrams/architecture-vue-ensemble.svg" alt="Vue d'ensemble"></div>
+  <div class="brand">DataShare</div><div class="num">4</div>
+</section>
+
+<!-- 5 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Architecture · données · API</div>
+  <h1>Ce que l'API orchestre</h1>
+  <div class="cols">
+    <div class="fig"><img src="diagrams/architecture-reseau-interne.svg" alt="Réseau interne"></div>
+    <div>
+      <div class="fig" style="height:300px"><img src="diagrams/mcd.svg" alt="MCD"></div>
+      <ul style="margin-top:14px">
+        <li>3 entités : utilisateur, fichier, tag ; comptes dans Keycloak</li>
+        <li>Contrat <b>OpenAPI 3.1</b> : 12 opérations sous <code>/api/v1</code></li>
+        <li>Erreurs normalisées RFC 9457</li>
+      </ul>
+    </div>
+  </div>
+  <div class="brand">DataShare</div><div class="num">5</div>
+</section>
+
+<!-- 6 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Démonstration</div>
+  <h1>Le parcours en direct</h1>
+  <div class="cols">
+    <div>
+      <div class="step"><b>1</b><p>Déposer un fichier avec mot de passe, tags et 3 jours</p></div>
+      <div class="step"><b>2</b><p>Copier le lien, l'ouvrir en navigation privée</p></div>
+      <div class="step"><b>3</b><p>Mauvais mot de passe, puis le bon : téléchargement</p></div>
+      <div class="step"><b>4</b><p>Mon espace : filtre par tag, suppression</p></div>
+      <div class="step"><b>5</b><p>Erreurs : fichier infecté (EICAR), lien inconnu</p></div>
+    </div>
+    <div class="fig"><img src="guide/05-lien.png" alt="Lien obtenu" style="border:1px solid var(--line);border-radius:10px"></div>
+  </div>
+  <div class="brand">DataShare</div><div class="num">6</div>
+</section>
+
+<!-- 7 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Sécurité</div>
+  <h1>Sécurisé dès le départ, vérifié par 5 outils</h1>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>JWT Keycloak vérifié : signature, émetteur, audience</li>
+        <li>API fermée par défaut, 4 routes publiques</li>
+        <li>Taille, type réel, antivirus avant stockage</li>
+        <li>Jeton de lien de 128 bits, mot de passe haché</li>
+        <li>Limite par IP : 120 req/min, 429 + <code>Retry-After</code></li>
+        <li>HTTPS, HSTS, CSP, CORS strict</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Scan du 7 décembre</h2>
+      <p>Semgrep, Trivy, Dependency-Check, bun audit, OWASP ZAP (sans et avec jeton)</p>
+      <ul>
+        <li><b>2 défauts corrigés</b> : 500 sur multipart malformé → 400 ; en-tête CORP</li>
+        <li><b>Faux positifs vérifiés à la main</b> : injection SQL, CVE-2018-1258</li>
+        <li><b>Risques acceptés et suivis</b> : outils de build, images Docker</li>
+      </ul>
+    </div>
+  </div>
+  <div class="brand">DataShare</div><div class="num">7</div>
+</section>
+
+<!-- 8 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Qualité et tests</div>
+  <h1>Chaque critère d'acceptation a son test</h1>
+  <div class="cols3" style="margin-bottom:34px">
+    <div class="card"><div class="big">96,9 %</div><p>Back-end, unitaires + intégration (Testcontainers)</p></div>
+    <div class="card"><div class="big">97,2 %</div><p>Front-end, tests unitaires (Vitest)</p></div>
+    <div class="card"><div class="big">45</div><p>Scénarios Playwright, ordinateur et mobile</p></div>
+  </div>
+  <ul>
+    <li>4 niveaux : unitaire, intégration sur vrai PostgreSQL, unitaire front, bout en bout</li>
+    <li>Pull request obligatoire : CI verte, CodeQL, Conventional Commits</li>
+    <li>Dependabot chaque semaine ; tout point différé devient une issue GitHub</li>
+  </ul>
+  <div class="brand">DataShare</div><div class="num">8</div>
+</section>
+
+<!-- 9 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Performance</div>
+  <h1>Mesurer pour décider</h1>
+  <div class="cols">
+    <div>
+      <h2>k6 : téléchargement de 10 Mo, 25 utilisateurs simultanés</h2>
+      <table>
+        <tr><th></th><th>JVM</th><th>Natif</th></tr>
+        <tr><td>Erreurs</td><td>0 %</td><td>0 %</td></tr>
+        <tr><td>Métadonnées p95</td><td>44 ms</td><td>45 ms</td></tr>
+        <tr><td>Débit, 5e centile</td><td>2,6 Mo/s</td><td>2,4 Mo/s</td></tr>
+        <tr><td>Mémoire max</td><td>455 Mo</td><td><b>160 Mo</b></td></tr>
+        <tr><td>Démarrage</td><td>1,9 s</td><td><b>0,28 s</b></td></tr>
+      </table>
+      <p class="muted" style="font-size:20px">Goulot : la bande passante (~72 Mo/s), pas l'API (¼ de cœur).</p>
+    </div>
+    <div>
+      <h2>Lighthouse, build de production</h2>
+      <table>
+        <tr><th>Budget</th><th>Accueil</th><th>Téléch.</th></tr>
+        <tr><td>Score ≥ 90</td><td class="ok">94</td><td class="ok">100</td></tr>
+        <tr><td>LCP ≤ 2,5 s</td><td class="ok">2,5 s</td><td class="ok">0,9 s</td></tr>
+        <tr><td>CLS ≤ 0,1</td><td class="ok">0,005</td><td class="ok">0,04</td></tr>
+        <tr><td>JS ≤ 300 Ko gz</td><td class="ok">299 Ko</td><td class="ok">299 Ko</td></tr>
+      </table>
+      <p class="muted" style="font-size:20px">Tenu de justesse : découpage du bundle prévu (#44).</p>
+    </div>
+  </div>
+  <div class="brand">DataShare</div><div class="num">9</div>
+</section>
+
+<!-- 10 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Documentation</div>
+  <h1>Une documentation pour chaque public</h1>
+  <table>
+    <tr><th>Document</th><th>Public</th><th>Contenu</th></tr>
+    <tr><td>README</td><td>Développeur</td><td>Installer, lancer, vérifier ; organisation du dépôt</td></tr>
+    <tr><td>docs/openapi.yaml</td><td>Front, intégrateur</td><td>Contrat de l'API, exemples, erreurs</td></tr>
+    <tr><td>Guide utilisateur</td><td>Utilisateur final</td><td>Partager, télécharger, Mon espace, messages d'erreur</td></tr>
+    <tr><td>Documentation technique</td><td>Équipe, évaluateur</td><td>Architecture, choix, données, sécurité, IA</td></tr>
+    <tr><td>TESTING · SECURITY · PERF · MAINTENANCE</td><td>Équipe, exploitation</td><td>Plan de tests, scan et décisions, mesures, procédures et risques</td></tr>
+  </table>
+  <div class="brand">DataShare</div><div class="num">10</div>
+</section>
+
+<!-- 11 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Pilotage de l'IA</div>
+  <h1>L'IA exécute, je conçois et je vérifie</h1>
+  <div class="cols">
+    <div>
+      <h2>Méthode</h2>
+      <ul>
+        <li>Je décide : stack, architecture, sécurité, chaque choix</li>
+        <li>Spec validée → plan → code sur une branche → pull request relue</li>
+        <li>Binôme pour explorer un problème</li>
+        <li>87 commits sur 98 co-signés : usage traçable</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Ce que la revue a rattrapé</h2>
+      <ul>
+        <li>Du code non conforme au contrat OpenAPI</li>
+        <li>Des hypothèses fausses (scénario de limite de débit)</li>
+        <li>Des décisions prises sans demander → règle « il propose, je décide »</li>
+        <li>Des faux positifs de scan, triés à la main</li>
+      </ul>
+    </div>
+  </div>
+  <div class="brand">DataShare</div><div class="num">11</div>
+</section>
+
+<!-- 12 -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Bilan et suite</div>
+  <h1>Un MVP prêt à montrer, une route vers la production</h1>
+  <div class="cols">
+    <div>
+      <h2>Livré</h2>
+      <ul>
+        <li>10 user stories, web + Android + iOS</li>
+        <li>Sécurité vérifiée par scan, défauts corrigés</li>
+        <li>Tests, mesures de performance, plan de maintenance</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Prochaines étapes</h2>
+      <ul>
+        <li>Hébergement : AWS S3, images épinglées par digest</li>
+        <li>URL S3 présignées pour décharger l'API</li>
+        <li>Compteurs partagés (Redis) pour plusieurs instances</li>
+        <li>Issues ouvertes : bundle front, contraste, images Docker</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:auto;font-size:30px"><b>Merci — place aux questions.</b></p>
+  <div class="brand">DataShare</div><div class="num">12</div>
+</section>
+
+<!-- Annexes -->
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Annexe · captures de secours</div>
+  <h1>Déposer et partager</h1>
+  <div class="shots">
+    <figure><img src="guide/01-accueil.png" alt=""><figcaption>Accueil</figcaption></figure>
+    <figure><img src="guide/04-depot.png" alt=""><figcaption>Options du dépôt</figcaption></figure>
+    <figure><img src="guide/05-lien.png" alt=""><figcaption>Lien obtenu</figcaption></figure>
+    <figure><img src="guide/07-antivirus.png" alt=""><figcaption>Fichier infecté refusé</figcaption></figure>
+  </div>
+  <div class="brand">DataShare</div><div class="num">A1</div>
+</section>
+
+<section class="slide"><div class="bar"></div>
+  <div class="kicker">Annexe · captures de secours</div>
+  <h1>Télécharger et gérer</h1>
+  <div class="shots">
+    <figure><img src="guide/08-telechargement.png" alt=""><figcaption>Fichier protégé</figcaption></figure>
+    <figure><img src="guide/09-mot-de-passe-incorrect.png" alt=""><figcaption>Mot de passe incorrect</figcaption></figure>
+    <figure><img src="guide/10-lien-inconnu.png" alt=""><figcaption>Lien inconnu</figcaption></figure>
+    <figure><img src="guide/06-mon-espace.png" alt=""><figcaption>Mon espace, tags</figcaption></figure>
+  </div>
+  <div class="brand">DataShare</div><div class="num">A2</div>
+</section>
+
+</body>
+</html>
