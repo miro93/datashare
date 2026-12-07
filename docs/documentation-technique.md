@@ -87,8 +87,7 @@ passage, l'API refuse le téléchargement d'un lien expiré (410).
 | Framework back-end | Spring Boot 4.2 (Spring MVC, Spring Security, Spring Data JDBC) | Quarkus, Micronaut, NestJS | Spring Security gère nativement un serveur de ressources OAuth2/JWT ; standard du marché, documentation abondante |
 | Exécution | Image native GraalVM | JVM classique | Démarrage en 0,2 s et mémoire divisée par trois environ (voir [PERF.md](../PERF.md)) : adapté à un hébergement facturé à la ressource |
 | Accès aux données | Spring Data JDBC, `JdbcClient`, Flyway | JPA/Hibernate | SQL explicite et prévisible, moins de réflexion (plus simple en natif) ; migrations versionnées |
-| Langage front-end | TypeScript | JavaScript | Erreurs détectées à la compilation (`vue-tsc`) |
-| Framework front-end | Vue 3 + Ionic 9 | React, Angular, Flutter | Un seul code pour le web, Android et iOS ; composants mobiles prêts à l'emploi |
+| Front-end | Vue 3 + Ionic 9, TypeScript | React, Angular, Flutter ; JavaScript | Un seul code pour le web, Android et iOS, composants mobiles prêts à l'emploi ; erreurs détectées à la compilation (`vue-tsc`) |
 | Apps natives | Capacitor 8 | React Native, apps natives séparées | Empaquette le même front web ; accès au stockage chiffré et aux liens profonds |
 | Base de données | PostgreSQL 18 (SQL) | MySQL, MongoDB (NoSQL) | Données relationnelles (utilisateurs, fichiers, tags) avec contraintes d'intégrité ; index partiels et triggers utilisés par la purge et les tags |
 | Stockage des fichiers | S3 : RustFS en développement, AWS S3 en production | Système de fichiers local, MinIO | Le contenu ne charge pas la base ; même API S3 en local et en production ; chiffrement au repos |
