@@ -35,7 +35,7 @@ dependencies {
     implementation(platform("software.amazon.awssdk:bom:2.59.15"))
     implementation("software.amazon.awssdk:s3")
     // tika-core seul : détection du type réel par signature, sans les analyseurs de contenu.
-    implementation("org.apache.tika:tika-core:3.4.0")
+    implementation("org.apache.tika:tika-core:4.2.0")
     runtimeOnly("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jdbc-test")
