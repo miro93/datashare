@@ -108,25 +108,28 @@ le résumé du job. `python3 scripts/coverage_summary.py` produit la même synth
 
 Objectif indicatif : **70 % des lignes**. Il est mesuré et affiché, sans faire échouer la CI.
 
-Mesures du 30 novembre 2026 (étape « authentification ») :
+Mesures du 7 décembre 2026 (US01 à US10 livrées) :
 
 | Rapport | Lignes couvertes | Couverture | Objectif 70 % |
 |---|---|---|---|
-| Back-end — tests unitaires | 34 / 67 | 50.7 % | non atteint |
-| Back-end — tests d'intégration | 59 / 67 | 88.1 % | atteint |
-| Back-end — unitaires + intégration | 59 / 67 | 88.1 % | atteint |
-| Back-end — bout en bout | 54 / 67 | 80.6 % | atteint |
-| Front-end — tests unitaires | 62 / 75 | 82.7 % | atteint |
-| Front-end — bout en bout | 36 / 63 | 57.1 % | non atteint |
+| Back-end — tests unitaires | 417 / 574 | 72.6 % | atteint |
+| Back-end — tests d'intégration | 495 / 574 | 86.2 % | atteint |
+| Back-end — unitaires + intégration | 556 / 574 | 96.9 % | atteint |
+| Back-end — bout en bout | 401 / 574 | 69.9 % | non atteint, de peu |
+| Front-end — tests unitaires | 564 / 580 | 97.2 % | atteint |
+| Front-end — bout en bout | 182 / 218 | 83.5 % | atteint |
 
-Lecture des deux lignes sous l'objectif :
+Les tests : 145 unitaires et 91 d'intégration pour le back-end, 223 unitaires pour le front,
+45 scénarios de bout en bout (un scénario propre au mobile est ignoré sur ordinateur). Tous
+passent.
 
-- **Back-end, tests unitaires seuls** : la configuration de sécurité et l'accès à la base ne
-  se vérifient réellement qu'avec le contexte Spring et PostgreSQL ; ils sont couverts par les
-  tests d'intégration (88 % en cumulé).
-- **Front-end, bout en bout** : les scénarios tournent dans un navigateur, donc le code propre
-  aux apps natives (lien profond, stockage chiffré) n'y est pas exécuté ; il est couvert par
-  les tests unitaires.
+Lecture de la ligne sous l'objectif :
+
+- **Back-end, bout en bout** : un navigateur ne déclenche ni la purge nocturne des fichiers
+  expirés, ni la plupart des erreurs (antivirus indisponible, stockage en panne, corps de
+  requête malformé) : le paquet `exception` n'est couvert qu'à 20 % par ces scénarios. Ces
+  chemins sont vérifiés par les tests d'intégration, et le cumul unitaires + intégration
+  atteint 96,9 %.
 
 Back-end, tests unitaires et d'intégration cumulés :
 
