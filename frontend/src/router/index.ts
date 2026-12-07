@@ -3,9 +3,7 @@ import { createRouter, createWebHistory } from '@ionic/vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 
 import { login, useAuth, whenAuthReady } from '../auth/auth';
-import DownloadPage from '../views/DownloadPage.vue';
 import HomePage from '../views/HomePage.vue';
-import MyFilesPage from '../views/MyFilesPage.vue';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -16,14 +14,15 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/mon-espace',
     name: 'MyFiles',
-    component: MyFilesPage,
+    // Chargées à la demande : l'accueil n'embarque pas le code des autres pages.
+    component: () => import('../views/MyFilesPage.vue'),
     meta: { requiresAuth: true },
   },
   {
     // Lien de téléchargement : l'adresse du site suivie du jeton du fichier (22 caractères).
     path: '/:token([A-Za-z0-9_-]{22})',
     name: 'Download',
-    component: DownloadPage,
+    component: () => import('../views/DownloadPage.vue'),
   },
 ];
 

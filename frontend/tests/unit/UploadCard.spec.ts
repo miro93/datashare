@@ -1,4 +1,4 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { UploadError, type FileCreated, type UploadErrorKind } from '@/api/uploads';
@@ -62,6 +62,9 @@ beforeEach(() => {
     return { promise, abort };
   });
 });
+
+// Démonte chaque carte : un envoi resté en cours garderait son écouteur beforeunload.
+enableAutoUnmount(afterEach);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -319,6 +322,71 @@ describe('UploadCard', () => {
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="file-name"]').text()).toBe('autre.txt');
+  });
+
+  test("un nouveau fichier efface aussi l'erreur de mot de passe", async () => {
+    // Issue #17.
+    const wrapper = mountCard();
+    await wrapper.get('input[type="password"]').setValue('abc');
+    await submit(wrapper);
+    expect(wrapper.find('#upload-password-error').exists()).toBe(true);
+
+    await wrapper.setProps({ file: file(1000, 'autre.txt') });
+
+    expect(wrapper.find('#upload-password-error').exists()).toBe(false);
+  });
+
+  test("à 100 %, annonce l'analyse du fichier avec une barre sans pourcentage", async () => {
+    // Issue #15 : le serveur enregistre et analyse le fichier après l'envoi.
+    const wrapper = mountCard();
+    await submit(wrapper);
+
+    pending.progress(100);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Analyse du fichier…');
+    expect(wrapper.text()).not.toContain('Envoi…');
+    expect(wrapper.get('progress').attributes('value')).toBeUndefined();
+    expect(wrapper.get('progress').attributes('aria-label')).toBe('Analyse du fichier');
+  });
+
+  describe('quitter la page pendant un envoi', () => {
+    const leave = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    test("demande confirmation pendant l'envoi", async () => {
+      // Issue #16 : un envoi de 1 Go serait perdu sans prévenir.
+      const wrapper = mountCard();
+      expect(leave()).toBe(false);
+
+      await submit(wrapper);
+
+      expect(leave()).toBe(true);
+    });
+
+    test('ne demande plus rien après la réussite', async () => {
+      const wrapper = mountCard();
+      await submit(wrapper);
+      pending.resolve(CREATED);
+      await flushPromises();
+
+      expect(leave()).toBe(false);
+    });
+
+    test('ne demande plus rien après une erreur ou quand la carte disparaît', async () => {
+      const wrapper = mountCard();
+      await submit(wrapper);
+      pending.reject(new UploadError('failed'));
+      await flushPromises();
+      expect(leave()).toBe(false);
+
+      await submit(wrapper);
+      wrapper.unmount();
+      expect(leave()).toBe(false);
+    });
   });
   describe('tags', () => {
     const tagField = (wrapper: VueWrapper) => wrapper.find('input[type="text"]');

@@ -1,0 +1,7 @@
+# DataShare : seule la page d'accueil est publique.
+# Les liens de téléchargement (/<jeton>) portent une balise noindex, et l'API l'en-tête X-Robots-Tag.
+User-agent: *
+Allow: /
+Disallow: /mon-espace
+Disallow: /api/
+Disallow: /auth/

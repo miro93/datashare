@@ -365,7 +365,12 @@ describe('MyFilesPage', () => {
       await editTags(wrapper, 1, 'cancel');
 
       expect(overlays.modal).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ component: TagsEditor, componentProps: expect.objectContaining({ file: SONG }) }),
+        expect.objectContaining({
+          component: TagsEditor,
+          componentProps: expect.objectContaining({ file: SONG }),
+          // Issue #32 : taille ajustée au contenu sur ordinateur (theme/variables.css).
+          cssClass: 'ds-tags-modal',
+        }),
       );
       expect(rowNames(wrapper)).toEqual(['IMG_9210.jpg', 'compo2.mp3']);
       expect(api.listTags).toHaveBeenCalledOnce();

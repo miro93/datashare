@@ -158,7 +158,7 @@ const { logout } = useAuth();
   font: inherit;
   font-size: 14px;
   line-height: 16px;
-  color: #ba681f;
+  color: #a45c1b;
   background: none;
   border: 0;
   cursor: pointer;

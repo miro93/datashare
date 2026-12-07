@@ -153,7 +153,7 @@ defineExpose({ commitPending });
   padding: 2px 4px 2px 10px;
   font-size: 13px;
   line-height: 16px;
-  color: #ba681f;
+  color: #a45c1b;
   background: rgba(255, 129, 45, 0.06);
   border: 1px solid rgba(205, 94, 20, 0.5);
   border-radius: 999px;

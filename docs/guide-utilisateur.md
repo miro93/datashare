@@ -21,6 +21,10 @@ les apps Android et iOS fonctionnent de la même façon.
 
    ![Options du dépôt](guide/04-depot.png)
 
+   Pendant l'envoi, une barre indique la progression, puis « Analyse du fichier… » pendant le
+   contrôle antivirus. Si vous fermez ou rechargez la page à ce moment, le navigateur vous demande
+   de confirmer, car l'envoi serait perdu.
+
 3. Copiez le lien obtenu avec **Copier le lien** et envoyez-le à votre destinataire.
 
    ![Lien de téléchargement](guide/05-lien.png)

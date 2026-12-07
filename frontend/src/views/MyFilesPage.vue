@@ -222,6 +222,7 @@ async function editTags(file: FileSummary): Promise<void> {
   const modal = await modalController.create({
     component: TagsEditor,
     componentProps: { file, onSaving: (value: boolean) => (saving = value) },
+    cssClass: 'ds-tags-modal',
     // Pendant l'envoi, ni le fond, ni Échap, ni le geste ne ferment la fenêtre : la réponse serait perdue.
     canDismiss: async (_data?: unknown, role?: string) => !saving || EDITOR_RESULTS.includes(role ?? ''),
   });
@@ -361,7 +362,7 @@ onIonViewWillEnter(() => {
   font: inherit;
   font-size: 14px;
   line-height: 16px;
-  color: #ba681f;
+  color: #a45c1b;
   text-decoration: none;
   background: rgba(255, 129, 45, 0.06);
   border: 1px solid rgba(205, 94, 20, 0.5);

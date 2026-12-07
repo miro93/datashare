@@ -53,6 +53,17 @@ describe('DownloadPage', () => {
     api.requestDownloadUrl.mockResolvedValue('https://datashare.test/contenu?ticket=t');
   });
 
+  test("demande aux moteurs de recherche de ne pas indexer la page, le temps qu'elle est affichée", async () => {
+    // Issue #43 : un lien de téléchargement est privé.
+    const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content');
+    const wrapper = await open(file());
+
+    expect(robots()).toBe('noindex, nofollow');
+
+    wrapper.unmount();
+    expect(robots()).toBeUndefined();
+  });
+
   test('les métadonnées du fichier sont affichées avant le téléchargement', async () => {
     const wrapper = await open(file());
 

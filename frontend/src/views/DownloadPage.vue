@@ -67,8 +67,8 @@
 </template>
 
 <script setup lang="ts">
-import { IonContent, IonPage } from '@ionic/vue';
-import { computed, onMounted, ref } from 'vue';
+import { IonContent, IonPage, onIonViewWillEnter, onIonViewWillLeave } from '@ionic/vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import {
@@ -84,6 +84,7 @@ import fileImage from '@/assets/file-image.svg';
 import AppCallout from '@/components/AppCallout.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
+import { hideFromSearchEngines, showToSearchEngines } from '@/utils/noindex';
 import { expiryNotice, formatSize, retryDelay } from '@/utils/format';
 
 /** Même règle que l'API (docs/openapi.yaml) : un mot de passe de fichier a au moins 6 caractères. */
@@ -107,6 +108,12 @@ function showLinkError(error: unknown): boolean {
   view.value = error.kind;
   return true;
 }
+
+// Un lien de téléchargement est privé : la page ne doit pas être indexée.
+onMounted(hideFromSearchEngines);
+onIonViewWillEnter(hideFromSearchEngines);
+onIonViewWillLeave(showToSearchEngines);
+onBeforeUnmount(showToSearchEngines);
 
 onMounted(async () => {
   try {
@@ -291,7 +298,7 @@ async function download(): Promise<void> {
   font-size: 16px;
   line-height: 16px;
   white-space: nowrap;
-  color: #ba681f;
+  color: #a45c1b;
   background: rgba(255, 129, 45, 0.13);
   border: 1px solid rgba(205, 94, 20, 0.5);
   border-radius: 8px;

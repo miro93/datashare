@@ -116,29 +116,40 @@ limiteur était correct, c'est le scénario qui a été corrigé.
 ## Budget de performance du front
 
 Mesures avec Lighthouse 13.7.0 (profil mobile simulé, réglages par défaut) sur le **build de
-production** (`bun run build`) servi derrière Traefik en HTTPS, comme en production.
+production** (`bun run build`) servi derrière Traefik en HTTPS, comme en production. Les
+colonnes « avant » datent du premier scan ; les colonnes « après » suivent les corrections des
+issues #42, #43 et #44 (même jour).
 
-| Indicateur | Budget | Accueil | Téléchargement |
-|---|---|---|---|
-| Score Performance | ≥ 90 | 94 ✓ | 100 ✓ |
-| Largest Contentful Paint (LCP) | ≤ 2,5 s | 2,5 s ✓ | 0,9 s ✓ |
-| Total Blocking Time (TBT) | ≤ 200 ms | 0 ms ✓ | 0 ms ✓ |
-| Cumulative Layout Shift (CLS) | ≤ 0,1 | 0,005 ✓ | 0,039 ✓ |
-| Poids total transféré | ≤ 500 Ko | 396 Ko ✓ | 396 Ko ✓ |
-| JavaScript initial (gzip) | ≤ 300 Ko | 299 Ko ✓ | 299 Ko ✓ |
+| Indicateur | Budget | Accueil avant | Accueil après | Téléch. avant | Téléch. après |
+|---|---|---|---|---|---|
+| Score Performance | ≥ 90 | 94 | 99 ✓ | 100 | 100 ✓ |
+| Largest Contentful Paint (LCP) | ≤ 2,5 s | 2,5 s | 1,6 s ✓ | 0,9 s | 1,5 s ✓ |
+| Total Blocking Time (TBT) | ≤ 200 ms | 0 ms | 10 ms ✓ | 0 ms | 30 ms ✓ |
+| Cumulative Layout Shift (CLS) | ≤ 0,1 | 0,005 | 0,005 ✓ | 0,039 | 0,001 ✓ |
+| Poids total transféré | ≤ 500 Ko | 396 Ko | 241 Ko ✓ | 396 Ko | 246 Ko ✓ |
+| JavaScript initial (gzip) | ≤ 300 Ko | 299 Ko | 141 Ko ✓ | 299 Ko | 144 Ko ✓ |
+| Score Accessibilité | 100 | 100 | 100 ✓ | 95 | 100 ✓ |
 
 Les seuils de LCP, TBT et CLS sont ceux que Google qualifie de « bons » pour les Core Web
-Vitals. Rapports complets :
+Vitals. Rapports complets (après) :
 [lighthouse-accueil.html](docs/perf/lighthouse-accueil.html),
 [lighthouse-telechargement.html](docs/perf/lighthouse-telechargement.html).
 
-**Lecture.** Le budget est tenu, mais de justesse sur deux points : LCP de l'accueil (2,5 s) et
-JavaScript initial (299 Ko). Le front est livré en un seul fichier JavaScript de 1,3 Mo
-(299 Ko compressé), dont Lighthouse estime 250 Ko inutilisés au premier affichage. Découper le
-code par page est suivi dans l'[issue #44](https://github.com/miro93/datashare/issues/44).
-Lighthouse relève aussi un contraste insuffisant sur le bouton de téléchargement
-([#42](https://github.com/miro93/datashare/issues/42)) ainsi qu'un `robots.txt` et une meta
-description manquants ([#43](https://github.com/miro93/datashare/issues/43)).
+**Lecture.** Le premier scan tenait le budget de justesse : un seul fichier JavaScript de
+1,3 Mo (299 Ko compressé). Sa composition, mesurée avec les source maps, montrait que 1 066 Ko
+venaient d'`@ionic/core` : `@ionic/vue` importe ses 80 composants et le paquet ne se déclare pas
+sans effets de bord, donc le bundler les gardait tous, même inutilisés (`ion-datetime`,
+`ion-range`…). Déclarer ces modules sans effets de bord dans `vite.config.ts`, et charger
+Mon espace et le téléchargement à la demande, divise le JavaScript initial par deux
+([#44](https://github.com/miro93/datashare/issues/44)). Les 45 scénarios de bout en bout ont été
+rejoués sur ce build de production. Les variations de LCP entre 0,9 et 1,6 s viennent de la
+simulation de Lighthouse : la marge reste large.
+
+Le contraste du bouton de téléchargement est corrigé
+([#42](https://github.com/miro93/datashare/issues/42)). Le score SEO atteint 100 sur l'accueil
+(`robots.txt` valide et meta description, [#43](https://github.com/miro93/datashare/issues/43)).
+Il tombe volontairement à 66 sur une page de téléchargement : la page porte `noindex`, car un
+lien privé ne doit pas être indexé, et Lighthouse compte ce choix comme une erreur.
 
 Une première mesure sur `vite preview` (`http://localhost:4173`) donnait des chiffres faux :
 le front y appelait l'API sur une autre origine, refusée par CORS. Seule la mesure à travers

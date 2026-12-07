@@ -207,12 +207,13 @@
       <h2>Lighthouse, build de production</h2>
       <table>
         <tr><th>Budget</th><th>Accueil</th><th>Téléch.</th></tr>
-        <tr><td>Score ≥ 90</td><td class="ok">94</td><td class="ok">100</td></tr>
-        <tr><td>LCP ≤ 2,5 s</td><td class="ok">2,5 s</td><td class="ok">0,9 s</td></tr>
-        <tr><td>CLS ≤ 0,1</td><td class="ok">0,005</td><td class="ok">0,04</td></tr>
-        <tr><td>JS ≤ 300 Ko gz</td><td class="ok">299 Ko</td><td class="ok">299 Ko</td></tr>
+        <tr><td>Score ≥ 90</td><td class="ok">99</td><td class="ok">100</td></tr>
+        <tr><td>LCP ≤ 2,5 s</td><td class="ok">1,6 s</td><td class="ok">1,5 s</td></tr>
+        <tr><td>CLS ≤ 0,1</td><td class="ok">0,005</td><td class="ok">0,001</td></tr>
+        <tr><td>JS ≤ 300 Ko gz</td><td class="ok">141 Ko</td><td class="ok">144 Ko</td></tr>
+        <tr><td>Accessibilité</td><td class="ok">100</td><td class="ok">100</td></tr>
       </table>
-      <p class="muted" style="font-size:20px">Tenu de justesse : découpage du bundle prévu (#44).</p>
+      <p class="muted" style="font-size:20px">JS initial divisé par 2 : Ionic embarquait ses 80 composants (299 → 141 Ko).</p>
     </div>
   </div>
   <div class="brand">DataShare</div><div class="num">9</div>
@@ -279,7 +280,7 @@
         <li>Hébergement : AWS S3, images épinglées par digest</li>
         <li>URL S3 présignées pour décharger l'API</li>
         <li>Compteurs partagés (Redis) pour plusieurs instances</li>
-        <li>Issues ouvertes : bundle front, contraste, images Docker</li>
+        <li>Issues ouvertes : images Docker, outils de build mobiles</li>
       </ul>
     </div>
   </div>

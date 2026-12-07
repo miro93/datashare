@@ -20,7 +20,7 @@
           <input ref="picker" type="file" hidden data-testid="file-picker" @change="onPicked" />
         </main>
 
-        <AppFooter />
+        <AppFooter :class="{ 'ds-footer--under-card': file }" />
       </div>
     </ion-content>
   </ion-page>
@@ -118,6 +118,11 @@ function onPicked(): void {
   .ds-main--card {
     justify-content: flex-end;
     padding: 24px 0 0;
+  }
+
+  /* Pas de pied de page sous la carte, comme sur les maquettes iPhone (issue #18). */
+  .ds-footer--under-card {
+    display: none;
   }
 }
 
