@@ -1,0 +1,35 @@
+  █ THRESHOLDS 
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+    http_req_duration{step:content}
+    ✗ 'p(95)<2000' p(95)=11.99s
+    http_req_duration{step:metadata}
+    ✓ 'p(95)<200' p(95)=191.02ms
+    http_req_duration{step:ticket}
+    ✓ 'p(95)<300' p(95)=154.96ms
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+  █ TOTAL RESULTS 
+    checks_total.......: 3480    16.319451/s
+    checks_succeeded...: 100.00% 3480 out of 3480
+    checks_failed......: 0.00%   0 out of 3480
+    ✓ métadonnées 200
+    ✓ ticket 201
+    ✓ contenu 200
+    ✓ taille complète
+    HTTP
+    http_req_duration..............: avg=1.21s   min=2.07ms   med=34.53ms max=17.94s   p(90)=3.06s   p(95)=4.79s   
+      { expected_response:true }...: avg=1.21s   min=2.07ms   med=34.53ms max=17.94s   p(90)=3.06s   p(95)=4.79s   
+      { step:content }.............: avg=3.55s   min=129.31ms med=2.76s   max=17.94s   p(90)=6.07s   p(95)=11.99s  
+      { step:metadata }............: avg=44.78ms min=2.21ms   med=26.2ms  max=883.02ms p(90)=71.39ms p(95)=191.02ms
+      { step:ticket }..............: avg=42.18ms min=2.07ms   med=26.33ms max=859.53ms p(90)=65.85ms p(95)=154.96ms
+    http_req_failed................: 0.00%  0 out of 2611
+    http_reqs......................: 2611   12.244278/s
+    EXECUTION
+    iteration_duration.............: avg=3.64s   min=135.39ms med=2.82s   max=19.2s    p(90)=6.15s   p(95)=12.37s  
+    iterations.....................: 870    4.079863/s
+    vus............................: 1      min=0         max=25
+    vus_max........................: 25     min=19        max=25
+    NETWORK
+    data_received..................: 9.2 GB 43 MB/s
+    data_sent......................: 65 MB  303 kB/s

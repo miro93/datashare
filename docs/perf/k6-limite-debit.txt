@@ -1,0 +1,27 @@
+  █ THRESHOLDS 
+    accepted
+    ✓ 'count<=190' count=179
+    limited
+    ✓ 'count>=100' count=122
+  █ TOTAL RESULTS 
+    checks_total.......: 602     20.060641/s
+    checks_succeeded...: 100.00% 602 out of 602
+    checks_failed......: 0.00%   0 out of 602
+    ✓ 200 ou 429
+    ✓ Retry-After sur 429
+    CUSTOM
+    accepted.......................: 179   5.964875/s
+    limited........................: 122   4.065446/s
+    HTTP
+    http_req_duration..............: avg=6.92ms min=1.41ms med=6.65ms max=29.6ms  p(90)=10.88ms p(95)=11.75ms
+      { expected_response:true }...: avg=6.92ms min=1.41ms med=6.65ms max=29.6ms  p(90)=10.88ms p(95)=11.75ms
+    http_req_failed................: 0.00% 0 out of 301
+    http_reqs......................: 301   10.030321/s
+    EXECUTION
+    iteration_duration.............: avg=7.49ms min=1.53ms med=7.28ms max=29.98ms p(90)=11.66ms p(95)=13.53ms
+    iterations.....................: 301   10.030321/s
+    vus............................: 0     min=0        max=1 
+    vus_max........................: 10    min=10       max=10
+    NETWORK
+    data_received..................: 96 kB 3.2 kB/s
+    data_sent......................: 29 kB 961 B/s

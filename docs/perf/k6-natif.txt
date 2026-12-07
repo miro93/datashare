@@ -1,0 +1,36 @@
+  █ THRESHOLDS 
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+    download_rate_mbps
+    ✓ 'p(5)>=2' p(5)=2.439142
+    http_req_duration{step:metadata}
+    ✓ 'p(95)<200' p(95)=45.22ms
+    http_req_duration{step:ticket}
+    ✓ 'p(95)<300' p(95)=44.01ms
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+  █ TOTAL RESULTS 
+    checks_total.......: 5788    27.457213/s
+    checks_succeeded...: 100.00% 5788 out of 5788
+    checks_failed......: 0.00%   0 out of 5788
+    ✓ métadonnées 200
+    ✓ ticket 201
+    ✓ contenu 200
+    ✓ taille complète
+    CUSTOM
+    download_rate_mbps.............: avg=8.90803 min=2.236482 med=5.922935 max=94.79257 p(90)=16.289447 p(95)=29.344582
+    HTTP
+    http_req_duration..............: avg=729ms   min=1.2ms    med=29.36ms  max=4.47s    p(90)=2.92s     p(95)=3.75s    
+      { expected_response:true }...: avg=729ms   min=1.2ms    med=29.36ms  max=4.47s    p(90)=2.92s     p(95)=3.75s    
+      { step:metadata }............: avg=23.37ms min=1.32ms   med=21.43ms  max=128.23ms p(90)=39.27ms   p(95)=45.22ms  
+      { step:ticket }..............: avg=22.85ms min=1.2ms    med=21.53ms  max=118.05ms p(90)=36.68ms   p(95)=44.01ms  
+    http_req_failed................: 0.00%  0 out of 4342
+    http_reqs......................: 4342   20.597654/s
+    EXECUTION
+    iteration_duration.............: avg=2.18s   min=108.84ms med=1.73s    max=4.54s    p(90)=3.98s     p(95)=4.17s    
+    iterations.....................: 1447   6.864303/s
+    vus............................: 1      min=1         max=25
+    vus_max........................: 25     min=25        max=25
+    NETWORK
+    data_received..................: 15 GB  72 MB/s
+    data_sent......................: 101 MB 477 kB/s
