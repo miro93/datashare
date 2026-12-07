@@ -10,6 +10,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
@@ -18,6 +22,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.util.UUID;
 
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
@@ -50,6 +55,27 @@ class SecurityConfig {
                         // sans effet sur les appels fetch en CORS ni sur les téléchargements par navigation.
                         .crossOriginResourcePolicy(corp -> corp.policy(CrossOriginResourcePolicy.SAME_ORIGIN)))
                 .build();
+    }
+
+    /**
+     * Le sujet du JWT est l'identifiant Keycloak de l'utilisateur, un UUID. Un autre sujet est refusé
+     * dès la validation du jeton (401) ; Spring Boot ajoute ce validateur à l'émetteur et à l'audience.
+     */
+    @Bean
+    OAuth2TokenValidator<Jwt> subjectIsKeycloakUserId() {
+        return new JwtClaimValidator<String>(JwtClaimNames.SUB, SecurityConfig::isUuid);
+    }
+
+    private static boolean isUuid(String subject) {
+        if (subject == null) {
+            return false;
+        }
+        try {
+            UUID.fromString(subject);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     @Bean
