@@ -143,4 +143,14 @@ class TagRepositoryTests {
         assertThat(repository.labelsByFile(List.of(file))).containsEntry(file, List.of("A", "b", "c"));
     }
 
+    @Test
+    void theOrphanCleanupLocksTagsInAFixedOrder() {
+        // Issue #33 : deux nettoyages concurrents ne peuvent pas s'interbloquer.
+        String definition = jdbc.sql("SELECT pg_get_functiondef('supprimer_tags_orphelins'::regproc)")
+                .query(String.class)
+                .single();
+
+        assertThat(definition).contains("ORDER BY id_tag FOR UPDATE");
+    }
+
 }

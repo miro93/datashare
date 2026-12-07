@@ -2,6 +2,7 @@ package io.github.miro93.datashare.service;
 
 import io.github.miro93.datashare.repository.TagRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -36,6 +37,11 @@ class TagServiceUnitTests {
     /** Clé étrangère manquante : le tag a été supprimé entre sa récupération et la pose du lien. */
     private static DataIntegrityViolationException deletedTag() {
         return integrityViolation("23503");
+    }
+
+    /** Interblocage détecté par PostgreSQL (40P01), tel que Spring le traduit. */
+    private static CannotAcquireLockException deadlock() {
+        return new CannotAcquireLockException("deadlock", new SQLException("deadlock detected", "40P01"));
     }
 
     @Test
@@ -82,6 +88,35 @@ class TagServiceUnitTests {
         verify(this.transactionManager, times(2)).getTransaction(any());
         verify(this.transactionManager).rollback(any());
         verify(this.transactionManager).commit(any());
+    }
+
+    @Test
+    void aDeadlockIsRetriedOnceInANewTransaction() {
+        AtomicInteger attempts = new AtomicInteger();
+
+        String result = this.service.inTransactionWithRetry(() -> {
+            if (attempts.incrementAndGet() == 1) {
+                throw deadlock();
+            }
+            return "fait";
+        });
+
+        assertThat(result).isEqualTo("fait");
+        assertThat(attempts).hasValue(2);
+        verify(this.transactionManager).rollback(any());
+        verify(this.transactionManager).commit(any());
+    }
+
+    @Test
+    void aSecondDeadlockIsNotRetried() {
+        AtomicInteger attempts = new AtomicInteger();
+
+        assertThatThrownBy(() -> this.service.inTransactionWithRetry(() -> {
+            attempts.incrementAndGet();
+            throw deadlock();
+        })).isInstanceOf(CannotAcquireLockException.class);
+
+        assertThat(attempts).hasValue(2);
     }
 
     @Test
