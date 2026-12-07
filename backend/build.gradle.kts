@@ -31,6 +31,8 @@ dependencies {
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("org.flywaydb:flyway-database-postgresql")
+    // Module cœur seul, utilisé par programme : ni AOP ni starter Spring.
+    implementation("io.github.resilience4j:resilience4j-circuitbreaker:2.4.0")
     implementation("xyz.capybara:clamav-client:2.3.0")
     implementation(platform("software.amazon.awssdk:bom:2.59.15"))
     implementation("software.amazon.awssdk:s3")
