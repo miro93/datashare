@@ -109,9 +109,20 @@ ne touche le code de DataShare. Un `docker compose pull` a fait passer ClamAV de
 `postgres:18-alpine` (corrigé en amont, image pas encore reconstruite) et 1 CRITICAL sans
 correctif dans `libxml2` de ClamAV.
 
-**Décision :** images mises à jour ; le reste est suivi dans
-l'[issue #40](https://github.com/miro93/datashare/issues/40) et re-scanné chaque semaine
-(voir [MAINTENANCE.md](MAINTENANCE.md)). En production, les images seront épinglées par digest.
+**Décision :** images mises à jour, puis, avec l'[issue #40](https://github.com/miro93/datashare/issues/40) :
+
+- chaque image est **épinglée par tag exact et digest** dans `compose.yaml`
+  (`postgres:18.7-alpine@sha256:…`) : tous les environnements lancent les mêmes octets, et
+  Dependabot propose les nouveaux digests chaque semaine ;
+- le workflow `trivy-images.yml` **scanne les images chaque lundi** et à chaque pull request qui
+  touche `compose.yaml`. Il échoue sur une CRITICAL corrigeable ;
+- la CVE-2025-68121 de `gosu` fait l'objet d'une **exception datée** (`.trivyignore.yaml`, jusqu'au
+  7 janvier 2027). `gosu` ne sert qu'à abandonner les droits root au démarrage et n'ouvre aucune
+  connexion TLS : la faille n'est pas exploitable. PostgreSQL 19 embarque le même binaire, donc
+  monter de version ne la corrige pas ([#49](https://github.com/miro93/datashare/issues/49)).
+
+Après épinglage : 1 CRITICAL sans correctif (ClamAV, `libxml2`), 0 CRITICAL corrigeable hors
+exception (voir [trivy-images.md](docs/security/trivy-images.md)).
 
 #### Informatif
 
@@ -165,5 +176,6 @@ docker run --rm -e ZAP_AUTH_HEADER_VALUE="Bearer <jwt>" -e ZAP_AUTH_HEADER_SITE=
   -v "$PWD/docs":/zap/wrk zaproxy/zap-stable zap-api-scan.py -t /zap/wrk/openapi.yaml -f openapi
 ```
 
-En continu, sans action manuelle : CodeQL à chaque pull request et chaque lundi, Dependabot
-chaque semaine, détection de secrets avec blocage des push (voir [MAINTENANCE.md](MAINTENANCE.md)).
+En continu, sans action manuelle : CodeQL à chaque pull request et chaque lundi, scan Trivy des
+images chaque lundi, Dependabot chaque semaine (y compris les digests des images), détection de
+secrets avec blocage des push (voir [MAINTENANCE.md](MAINTENANCE.md)).

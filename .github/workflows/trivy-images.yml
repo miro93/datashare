@@ -1,0 +1,70 @@
+name: Scan des images Docker
+
+# Scanne avec Trivy les images de compose.yaml (issue #40) : chaque lundi, à chaque pull request
+# qui touche compose.yaml (dont celles de Dependabot) et à la demande. Échoue si une vulnérabilité
+# CRITICAL a un correctif disponible, hors exceptions datées de .trivyignore.yaml ; le rapport
+# complet est joint à l'exécution.
+on:
+  schedule:
+    - cron: "37 5 * * 1"
+  pull_request:
+    paths:
+      - compose.yaml
+      - .trivyignore.yaml
+      - .github/workflows/trivy-images.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Image officielle de Trivy, épinglée par digest plutôt qu'une action tierce.
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  scan:
+    name: Trivy (images de compose.yaml)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lister les images
+        run: |
+          # compose.yaml exige les variables de .env : les valeurs de développement suffisent ici.
+          cp .env.example .env
+          docker compose config --images | sort -u > images.txt
+          cat images.txt
+
+      - name: Scanner chaque image
+        run: |
+          mkdir -p rapports
+          status=0
+          {
+            echo "## Trivy : images de compose.yaml"
+            echo
+            echo "| Image | CRITICAL | HIGH | CRITICAL corrigeables |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          while read -r image; do
+            name=$(echo "$image" | sed 's/@.*//; s#[/:]#_#g')
+            docker run --rm -v trivy-cache:/root/.cache -v "$PWD/.trivyignore.yaml:/trivyignore.yaml:ro" \
+              "$TRIVY_IMAGE" image --quiet --scanners vuln --ignorefile /trivyignore.yaml \
+              --format json "$image" > "rapports/$name.json"
+            read -r critical high fixable < <(python3 - "rapports/$name.json" <<'EOF'
+          import json, sys
+          vulns = [v for r in json.load(open(sys.argv[1])).get("Results", []) for v in r.get("Vulnerabilities") or []]
+          critical = [v for v in vulns if v["Severity"] == "CRITICAL"]
+          print(len(critical), sum(v["Severity"] == "HIGH" for v in vulns), sum(bool(v.get("FixedVersion")) for v in critical))
+          EOF
+            )
+            echo "| \`${image%@*}\` | $critical | $high | $fixable |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$fixable" -gt 0 ]; then status=1; fi
+          done < images.txt
+          exit $status
+
+      - name: Joindre les rapports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-images
+          path: rapports/

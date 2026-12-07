@@ -3,10 +3,20 @@ P3+EDO+P4+AL*
 entreprise_info.txt
 mail_lisa.txt
 url_figma.txt
+livrable_*.png
+soutenance_*.png
+
+# Archive des livrables, déposée sur la plateforme et non versionnée
+Pilotez_le_developpement_*.zip
 
 # Outils locaux
 .remember/
 .DS_Store
+.idea/
+
+# Fichier de test antivirus EICAR : jamais versionné (les scanners mettraient le dépôt en
+# quarantaine). Le scénario E2E construit la chaîne au moment du test (issue #22).
+eicar.txt
 
 # Secrets locaux
 .env

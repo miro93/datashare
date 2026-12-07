@@ -13,7 +13,7 @@ avec quelle procédure, et les risques à surveiller.
 | Front : Vue, Ionic, Capacitor, keycloak-js | Vue 3.5, Ionic 9, Capacitor 8 | `frontend/package.json` | Dependabot (Bun) |
 | Outils du dépôt : husky, commitlint | — | `package.json` | Dependabot (Bun) |
 | Actions GitHub de la CI | — | `.github/workflows` | Dependabot (Actions) |
-| Images Docker | Traefik 3.8, PostgreSQL 18, Keycloak 26.8.2, RustFS 1.0.7, ClamAV 1.5 | `compose.yaml` | Scan Trivy, notes de version |
+| Images Docker | Traefik 3.8.0, PostgreSQL 18.7, Keycloak 26.8.2, RustFS 1.0.7, ClamAV 1.5.5, épinglées par digest | `compose.yaml` | Dependabot (docker-compose), scan Trivy, notes de version |
 | Signatures antivirus | — | volume `clamav-data` | `freshclam`, intégré à l'image ClamAV |
 | Schéma de base | 9 migrations Flyway | `backend/src/main/resources/db/migration` | Évolutions de l'application |
 | Realm Keycloak | — | `infra/keycloak/datashare-realm.json` | Évolutions de l'application |
@@ -27,8 +27,9 @@ avec quelle procédure, et les risques à surveiller.
 | À chaque pull request | Compilation, tests, couverture, CodeQL, messages de commit | CI ([TESTING.md](TESTING.md)) |
 | Chaque jour, 3 h | Purge des fichiers expirés (US10) | Tâche planifiée de l'API, voir les journaux |
 | Chaque lundi | Analyse CodeQL complète | `.github/workflows/codeql.yml` |
-| Chaque semaine | Pull requests Dependabot (Gradle, Bun, Actions) | Revue puis fusion, procédure ci-dessous |
-| Chaque semaine | Images Docker : `docker compose pull`, puis scan Trivy | Comparer avec [docs/security/trivy-images.md](docs/security/trivy-images.md) |
+| Chaque semaine | Pull requests Dependabot (Gradle, Bun, Actions, digests des images) | Revue puis fusion, procédure ci-dessous |
+| Chaque lundi | Scan Trivy des images de `compose.yaml` | Workflow `trivy-images.yml` ; une CRITICAL corrigeable le fait échouer |
+| À leur échéance | Exceptions datées du scan (`.trivyignore.yaml`) | Revoir chaque exception avant sa date d'expiration : corriger, ou la reconduire avec justification |
 | Chaque mois | Scan de sécurité complet et test de performance | Procédures de [SECURITY.md](SECURITY.md) et [PERF.md](PERF.md) |
 | Sans attendre | Vulnérabilité critique exploitable sur une dépendance utilisée | Correctif de sécurité, procédure ci-dessous |
 
@@ -53,7 +54,9 @@ découverts dans les premiers jours.
 
 1. Lire les notes de version (Keycloak et PostgreSQL ont des procédures de montée de version
    majeure).
-2. Changer l'étiquette dans `compose.yaml`, puis `docker compose pull && docker compose up -d`.
+2. Changer le tag et le digest dans `compose.yaml` (`docker buildx imagetools inspect <image>:<tag>`
+   donne le digest ; Dependabot le fait pour les mises à jour mineures), puis
+   `docker compose pull && docker compose up -d`.
 3. Relancer le scan Trivy de l'image et les tests de bout en bout.
 4. **PostgreSQL** : une version majeure (18 → 19) change le format des données. Sauvegarder avec
    `pg_dump`, puis restaurer dans la nouvelle version (ou utiliser `pg_upgrade`).
@@ -89,7 +92,7 @@ base concernée est obligatoire.
 | Une mise à jour casse l'image native (réflexion, ressources) | Moyenne | Élevé : l'API ne démarre pas | Construire et lancer l'image native avant de fusionner |
 | Version majeure de Spring Boot ou d'Ionic avec changements cassants | Moyenne | Moyen | Notes de version, tests de bout en bout, fusion manuelle |
 | Paquet npm compromis (chaîne d'approvisionnement) | Faible | Élevé | Délai de 7 jours de Dependabot, `bun.lock` versionné, revue des PR |
-| Vulnérabilité sans correctif dans une image de base | Élevée | Variable | Scan hebdomadaire, issue de suivi, épinglage par digest en production |
+| Vulnérabilité sans correctif dans une image de base | Élevée | Variable | Scan Trivy hebdomadaire en CI, images épinglées par digest, exceptions datées et justifiées |
 | Signatures ClamAV périmées (freshclam bloqué) | Faible | Élevé : virus récents non détectés | Surveiller les journaux de `freshclam` |
 | Montée de version de PostgreSQL sans sauvegarde | Faible | Critique : perte de données | Sauvegarde obligatoire avant toute montée |
 | Purge quotidienne en échec | Faible | Moyen : stockage qui grossit, fichiers expirés conservés | Clé en échec reportée sans bloquer la file, avertissement après 10 essais, circuit breaker si S3 est en panne |
@@ -99,5 +102,5 @@ base concernée est obligatoire.
 
 Les points différés sont suivis en issues GitHub, notamment :
 
-- [#40](https://github.com/miro93/datashare/issues/40) vulnérabilités restantes des images Docker ;
+- [#49](https://github.com/miro93/datashare/issues/49) montée de PostgreSQL 18 vers 19 (sauvegarde et restauration) ;
 - [#41](https://github.com/miro93/datashare/issues/41) `tar@7` via `@capacitor/cli`.

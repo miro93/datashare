@@ -1,0 +1,12 @@
+# Exceptions du scan Trivy des images (workflow trivy-images.yml). Chaque exception est justifiée
+# et expire : passé la date, le scan échoue de nouveau tant que l'image n'est pas corrigée.
+vulnerabilities:
+  - id: CVE-2025-68121
+    paths:
+      - usr/local/bin/gosu
+    statement: >-
+      Validation de certificat TLS dans la bibliothèque standard Go de gosu (image postgres).
+      Non exploitable : gosu ne sert qu'au démarrage du conteneur pour abandonner les droits root
+      et n'établit aucune connexion TLS. Corrigé en amont, image officielle pas encore reconstruite
+      (même binaire en PostgreSQL 19). Décision du 2026-12-07, voir SECURITY.md.
+    expired_at: 2027-01-07

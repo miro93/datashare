@@ -1,15 +1,16 @@
 package io.github.miro93.datashare.service;
 
 import io.github.miro93.datashare.config.TikaRuntimeHints;
+import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TikaCoreProperties;
 import org.apache.tika.mime.MediaType;
 import org.apache.tika.mime.MediaTypeRegistry;
 import org.apache.tika.mime.MimeTypes;
+import org.apache.tika.parser.ParseContext;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.stereotype.Component;
 
-import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Set;
@@ -34,8 +35,10 @@ public class ContentTypeDetector {
         if (filename != null) {
             metadata.set(TikaCoreProperties.RESOURCE_NAME_KEY, filename);
         }
-        // Tika relit le début du flux : il lui faut un flux qui sait revenir en arrière.
-        return this.mimeTypes.detect(new BufferedInputStream(content), metadata).toString();
+        // Tika relit le début du flux : TikaInputStream sait revenir en arrière. Il n'est pas fermé
+        // ici, pour ne pas fermer le flux de l'appelant.
+        TikaInputStream stream = TikaInputStream.get(content);
+        return this.mimeTypes.detect(stream, metadata, new ParseContext()).toString();
     }
 
     /**

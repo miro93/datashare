@@ -12,3 +12,17 @@
 | `quay.io/keycloak/keycloak:26.8.2` | après pull | 0 | 2 | 30 | 33 | 0/1 |
 | `rustfs/rustfs:1.0.7` | après pull | 0 | 7 | 4 | 6 | 0/7 |
 | `traefik:v3.8` | après pull | 0 | 7 | 11 | 10 | 0/7 |
+
+## Après épinglage par digest (issue #40)
+
+Tags exacts : `traefik:v3.8.0`, `postgres:18.7-alpine`, `keycloak:26.8.2`, `rustfs:1.0.7`,
+`clamav-debian:1.5.5`. Scan du workflow `trivy-images.yml`, avec l'exception datée de
+`.trivyignore.yaml` (CVE-2025-68121, `gosu`).
+
+| Image | CRITICAL | HIGH | CRITICAL corrigeables |
+|---|---|---|---|
+| `clamav/clamav-debian:1.5.5` | 1 | 56 | 0 |
+| `postgres:18.7-alpine` | 0 | 39 | 0 |
+| `quay.io/keycloak/keycloak:26.8.2` | 0 | 2 | 0 |
+| `rustfs/rustfs:1.0.7` | 0 | 7 | 0 |
+| `traefik:v3.8.0` | 0 | 7 | 0 |
