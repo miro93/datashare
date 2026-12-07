@@ -1,12 +1,15 @@
 package io.github.miro93.datashare.exception;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.List;
@@ -35,6 +38,15 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ex.getBody();
         problem.setProperty("errors", errors);
         return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    /**
+     * Corps multipart illisible (tronqué, délimiteur absent) : erreur du client, 400 au lieu de 500.
+     * Le fichier trop volumineux, sous-classe de cette exception, garde son 413 (gestionnaire plus précis).
+     */
+    @ExceptionHandler(MultipartException.class)
+    ProblemDetail handleMalformedMultipart() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Corps multipart invalide.");
     }
 
 }
