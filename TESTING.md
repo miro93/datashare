@@ -108,28 +108,27 @@ le résumé du job. `python3 scripts/coverage_summary.py` produit la même synth
 
 Objectif indicatif : **70 % des lignes**. Il est mesuré et affiché, sans faire échouer la CI.
 
-Mesures du 7 décembre 2026 (US01 à US10 livrées) :
+Mesures du 7 décembre 2026, après les corrections des issues de la même journée :
 
 | Rapport | Lignes couvertes | Couverture | Objectif 70 % |
 |---|---|---|---|
-| Back-end — tests unitaires | 417 / 574 | 72.6 % | atteint |
-| Back-end — tests d'intégration | 495 / 574 | 86.2 % | atteint |
-| Back-end — unitaires + intégration | 556 / 574 | 96.9 % | atteint |
-| Back-end — bout en bout | 401 / 574 | 69.9 % | non atteint, de peu |
-| Front-end — tests unitaires | 564 / 580 | 97.2 % | atteint |
-| Front-end — bout en bout | 182 / 218 | 83.5 % | atteint |
+| Back-end — tests unitaires | 453 / 624 | 72.6 % | atteint |
+| Back-end — tests d'intégration | 534 / 624 | 85.6 % | atteint |
+| Back-end — unitaires + intégration | 605 / 624 | 97.0 % | atteint |
+| Back-end — bout en bout | 422 / 624 | 67.6 % | non atteint |
+| Front-end — tests unitaires | 597 / 614 | 97.2 % | atteint |
+| Front-end — bout en bout | 216 / 251 | 86.1 % | atteint |
 
-Les tests : 145 unitaires et 91 d'intégration pour le back-end, 223 unitaires pour le front,
+Les tests : 153 unitaires et 108 d'intégration pour le back-end, 235 unitaires pour le front,
 45 scénarios de bout en bout (un scénario propre au mobile est ignoré sur ordinateur). Tous
 passent.
 
 Lecture de la ligne sous l'objectif :
 
 - **Back-end, bout en bout** : un navigateur ne déclenche ni la purge nocturne des fichiers
-  expirés, ni la plupart des erreurs (antivirus indisponible, stockage en panne, corps de
-  requête malformé) : le paquet `exception` n'est couvert qu'à 20 % par ces scénarios. Ces
-  chemins sont vérifiés par les tests d'intégration, et le cumul unitaires + intégration
-  atteint 96,9 %.
+  expirés, ni le nettoyage du stockage et son circuit breaker, ni la plupart des erreurs
+  (antivirus indisponible, stockage en panne, corps de requête malformé). Ces chemins sont
+  vérifiés par les tests unitaires et d'intégration, dont le cumul atteint 97 %.
 
 Back-end, tests unitaires et d'intégration cumulés :
 

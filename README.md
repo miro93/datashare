@@ -83,8 +83,8 @@ cd frontend && bunx playwright install chromium && bun run test:e2e
   (flux « authorization code » avec PKCE) et l'API valide le JWT reçu.
 - **Profil** : `GET /api/v1/me` renvoie l'utilisateur du jeton et le crée en base à sa
   première requête (table `utilisateur`, migration Flyway).
-- **Apps natives** : la connexion s'ouvre dans le navigateur du système et revient dans l'app
-  par le lien `io.github.miro93.datashare://callback` ; les jetons sont conservés dans le
+- **Apps natives** : la connexion s'ouvre dans le navigateur du système et revient dans l'app,
+  sur la page demandée, par le lien `io.github.miro93.datashare://callback` ; les jetons sont conservés dans le
   stockage chiffré de l'appareil. Les adresses de Keycloak et de l'API se règlent dans
   `frontend/.env` (voir `frontend/.env.example`).
 

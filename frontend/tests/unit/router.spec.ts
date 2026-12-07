@@ -35,10 +35,12 @@ describe('router', () => {
     expect(router.currentRoute.value.fullPath).toBe('/');
   });
 
-  test("un visiteur déconnecté sur une app native est renvoyé vers l'accueil", async () => {
+  test('un visiteur déconnecté sur une app native se connecte en gardant la page demandée', async () => {
+    // Issue #24 : la connexion s'ouvre dans le navigateur du système ; l'app reste sur l'accueil
+    // en attendant, et reviendra sur /mon-espace (voir auth.ts).
     mocks.native.value = true;
     await router.push('/mon-espace');
-    expect(mocks.login).not.toHaveBeenCalled();
+    expect(mocks.login).toHaveBeenCalledWith('/mon-espace');
     expect(router.currentRoute.value.fullPath).toBe('/');
   });
 

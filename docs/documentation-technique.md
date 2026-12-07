@@ -218,13 +218,14 @@ Traefik, Keycloak et l'API). Chaque critère d'acceptation des user stories US01
 | Couverture des lignes (7 décembre 2026) | Back-end | Front-end |
 |---|---|---|
 | Tests unitaires | 72,6 % | 97,2 % |
-| Unitaires + intégration | 96,9 % | — |
-| Bout en bout | 69,9 % | 83,5 % |
+| Unitaires + intégration | 97,0 % | — |
+| Bout en bout | 67,6 % | 86,1 % |
 
 L'objectif indicatif est de 70 %. Le seul écart, le back-end en bout en bout, vient des chemins
 qu'un navigateur ne peut pas déclencher (purge nocturne, pannes de l'antivirus ou du stockage),
-qui sont couverts par les tests d'intégration. 145 tests unitaires et 91 d'intégration côté
-back-end, 223 tests unitaires côté front et 45 scénarios de bout en bout passent tous.
+qui sont couverts par les tests unitaires et d'intégration. 153 tests unitaires et 108
+d'intégration côté back-end, 235 tests unitaires côté front et 45 scénarios de bout en bout
+passent tous.
 
 **[SECURITY.md](../SECURITY.md) : scan de sécurité.** Cinq outils : Semgrep (code), Trivy
 (dépendances, secrets, images), OWASP Dependency-Check, `bun audit` et OWASP ZAP (application en
@@ -309,7 +310,7 @@ développement. Le détail est dans le [README](../README.md).
 ## 8. Utilisation de l'IA dans le développement
 
 J'ai utilisé **Claude Code** (Anthropic), un assistant qui lit le dépôt, lance des commandes et
-propose des modifications. 87 des 98 commits du dépôt sont co-signés par l'assistant
+propose des modifications. près de 9 commits sur 10 du dépôt sont co-signés par l'assistant
 (mention `Co-Authored-By`), ce qui rend son usage traçable.
 
 **Posture : une combinaison des deux approches.** Je garde le rôle de référent technique :
