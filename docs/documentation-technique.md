@@ -190,6 +190,8 @@ d'accès.
 - Validation des entrées côté serveur (Bean Validation), requêtes SQL paramétrées.
 - En-têtes de sécurité : CSP `default-src 'none'`, `X-Frame-Options: DENY`,
   `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-origin`, `nosniff`.
+- Liens privés tenus hors des moteurs de recherche : `noindex` sur la page de téléchargement et
+  `X-Robots-Tag: noindex` sur l'API.
 - CORS limité aux origines du front et des apps ; erreurs sans détail interne.
 - Chiffrement au repos du bucket S3 ; console d'administration Keycloak jamais routée.
 
@@ -241,7 +243,9 @@ qui n'utilise qu'un quart d'un cœur. L'image native répond aussi vite que la J
 en 0,28 s au lieu de 1,9 s et consomme 160 Mo au lieu de 455 Mo. La limite par IP a aussi été
 vérifiée : 179 requêtes acceptées et 122 refusées, comme le prévoit le seau de jetons. Côté
 front, le budget (Core Web Vitals « bons », 500 Ko au total, 300 Ko de JavaScript compressé)
-est tenu : Lighthouse donne 94 sur l'accueil et 100 sur le téléchargement.
+est tenu largement : l'analyse du bundle a montré que tous les composants d'Ionic étaient
+embarqués ; les retirer divise le JavaScript initial par deux (141 Ko). Lighthouse donne 99 à
+100 en performance et 100 en accessibilité, après correction du contraste de l'orange.
 
 **[MAINTENANCE.md](../MAINTENANCE.md) : maintenance.** Il dresse l'inventaire de ce qui est à
 maintenir et fixe les fréquences : en continu pour les signatures antivirus et la détection de

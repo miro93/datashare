@@ -100,5 +100,4 @@ base concernée est obligatoire.
 Les points différés sont suivis en issues GitHub, notamment :
 
 - [#40](https://github.com/miro93/datashare/issues/40) vulnérabilités restantes des images Docker ;
-- [#41](https://github.com/miro93/datashare/issues/41) `tar@7` via `@capacitor/cli` ;
-- [#44](https://github.com/miro93/datashare/issues/44) découpage du bundle JavaScript du front.
+- [#41](https://github.com/miro93/datashare/issues/41) `tar@7` via `@capacitor/cli`.
