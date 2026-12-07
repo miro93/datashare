@@ -105,7 +105,7 @@ bunx cap open ios          # Xcode
 
 ## Sécurité du socle
 
-- **API** : fermée par défaut, JWT Keycloak obligatoire (signature, émetteur, audience), CORS
+- **API** : fermée par défaut, JWT Keycloak obligatoire (signature, émetteur, audience, sujet UUID), CORS
   restreint, en-têtes de sécurité, limite de requêtes par adresse IP (`backend/.../security`).
 - **Keycloak** : realm `datashare` importé depuis `infra/keycloak/datashare-realm.json`
   (politique de mot de passe, anti-force brute, PKCE obligatoire, sessions).

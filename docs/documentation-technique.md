@@ -74,7 +74,8 @@ par simple navigation, sans exposer le mot de passe dans l'URL.
 ![Séquence du téléchargement par lien](diagrams/sequence-download.svg)
 
 **Expiration.** Une tâche planifiée de l'API tourne chaque nuit à 3 h. Elle supprime de S3 le
-contenu des fichiers expirés, par lots de 100. Les métadonnées d'un fichier d'utilisateur
+contenu des fichiers expirés, par lots de 100. Une suppression qui échoue est retentée plus
+tard, avec une attente croissante, et un circuit breaker suspend le nettoyage si S3 est en panne. Les métadonnées d'un fichier d'utilisateur
 restent dans son historique, celles d'un fichier anonyme sont supprimées. Avant même ce
 passage, l'API refuse le téléchargement d'un lien expiré (410).
 
@@ -95,6 +96,7 @@ passage, l'API refuse le téléchargement d'un lien expiré (410).
 | Antivirus | ClamAV | API d'analyse en ligne | Open source, local : les fichiers ne quittent pas l'infrastructure |
 | Reverse proxy | Traefik | Nginx, Caddy | Configuration déclarative, HTTPS, en-têtes et limite de débit intégrés |
 | Limitation de débit | Bucket4j + Caffeine | Traefik seul, Redis | Règles fines par IP dans l'API, sans service supplémentaire pour une seule instance |
+| Résilience | Resilience4j (circuit breaker) | Boucle de réessai maison, Spring Retry | Suspend le nettoyage du stockage quand S3 est en panne ; module cœur seul, sans AOP, compatible avec l'image native |
 | Conteneurs | Docker Compose | Kubernetes | Suffisant pour un prototype et une démonstration ; une seule commande pour tout démarrer |
 | CI/CD | GitHub Actions, CodeQL, Dependabot | GitLab CI, Jenkins | Intégré au dépôt GitHub, gratuit pour un dépôt public |
 | Tests | JUnit 5, Mockito, Testcontainers, Vitest, Playwright | H2 en mémoire, Cypress | Tests d'intégration sur un vrai PostgreSQL ; Playwright couvre ordinateur et mobile |
@@ -117,7 +119,7 @@ passage, l'API refuse le téléchargement d'un lien expiré (410).
 
 ### Modèle physique (PostgreSQL)
 
-Le schéma est créé par 7 migrations Flyway (`backend/src/main/resources/db/migration`).
+Le schéma est créé par 9 migrations Flyway (`backend/src/main/resources/db/migration`).
 
 | Table | Colonnes principales | Contraintes et index |
 |---|---|---|
@@ -125,7 +127,7 @@ Le schéma est créé par 7 migrations Flyway (`backend/src/main/resources/db/mi
 | `fichier` | `id_fichier`, `jeton`, `nom_original`, `type_mime`, `taille_octets`, `cle_stockage`, `hash_mot_de_passe`, `date_envoi`, `date_expiration`, `date_purge_contenu`, `id_utilisateur` | `jeton` unique ; `id_utilisateur` facultatif (dépôt anonyme), supprimé en cascade avec le compte ; index partiel des fichiers à purger |
 | `tag` | `id_tag`, `id_utilisateur`, `libelle` | Libellé unique par utilisateur sans tenir compte de la casse (index sur `lower(libelle)`) |
 | `fichier_tag` | `id_fichier`, `id_tag` | Clé primaire composée ; un trigger supprime les tags qui ne sont plus portés |
-| `objet_a_supprimer` | `id_objet`, `cle_stockage`, `date_demande` | File des objets S3 à effacer, alimentée par trigger et vidée par l'API |
+| `objet_a_supprimer` | `id_objet`, `cle_stockage`, `date_demande`, `tentatives`, `prochain_essai` | File des objets S3 à effacer, alimentée par trigger et vidée par l'API ; une clé en échec est reportée (index sur `prochain_essai`) |
 
 ### Règles de gestion
 
@@ -168,7 +170,7 @@ de l'API a été lancé directement à partir de ce fichier ([SECURITY.md](../SE
 **Authentification.** OpenID Connect avec Keycloak, flux *authorization code* avec PKCE : les
 mots de passe ne transitent jamais par le front ni par l'API. Le front envoie ensuite le JWT
 dans l'en-tête `Authorization: Bearer`. L'API vérifie la signature (clés publiques de Keycloak),
-l'expiration, l'émetteur et l'audience `datashare-api`. Le jeton d'accès vit 5 minutes et le
+l'expiration, l'émetteur, l'audience `datashare-api` et le sujet (un UUID Keycloak, sinon 401). Le jeton d'accès vit 5 minutes et le
 jeton de renouvellement change à chaque usage. Dans les apps mobiles, les jetons sont dans le
 stockage chiffré de l'appareil.
 
