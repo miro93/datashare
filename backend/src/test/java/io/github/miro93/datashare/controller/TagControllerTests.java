@@ -55,8 +55,7 @@ class TagControllerTests {
                 .param(token).param(UUID.randomUUID().toString()).param(Timestamp.from(now))
                 .param(Timestamp.from(now.plus(1, ChronoUnit.DAYS))).param(ownerId)
                 .query(Long.class).single();
-        this.tagRepository.replaceLinks(fileId,
-                java.util.Arrays.stream(labels).map(label -> this.tagRepository.findOrCreate(ownerId, label)).toList());
+        TagFixtures.tagFile(this.tagRepository, fileId, ownerId, labels);
     }
 
     @Test
