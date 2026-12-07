@@ -113,6 +113,7 @@ bunx cap open ios          # Xcode
   compromis publiée par le NCSC britannique, reprise du projet SecLists (licence MIT).
 - **ClamAV** : limites d'analyse portées à 1 Go dans `infra/clamav/clamd.conf`.
 - **Traefik** : HTTPS forcé, HSTS, limite anti-flood, aucun accès au socket Docker.
-- **Dépôt** : Dependabot, CodeQL, détection de secrets avec blocage des push.
+- **Dépôt** : Dependabot (dont les digests des images Docker), CodeQL, scan Trivy hebdomadaire
+  des images, détection de secrets avec blocage des push.
 
 Le détail est dans [docs/architecture.md](docs/architecture.md), section « Sécurisation des échanges ».

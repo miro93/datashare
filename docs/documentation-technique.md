@@ -97,7 +97,7 @@ passage, l'API refuse le téléchargement d'un lien expiré (410).
 | Limitation de débit | Bucket4j + Caffeine | Traefik seul, Redis | Règles fines par IP dans l'API, sans service supplémentaire pour une seule instance |
 | Résilience | Resilience4j (circuit breaker) | Boucle de réessai maison, Spring Retry | Suspend le nettoyage du stockage quand S3 est en panne ; module cœur seul, sans AOP, compatible avec l'image native |
 | Conteneurs | Docker Compose | Kubernetes | Suffisant pour un prototype et une démonstration ; une seule commande pour tout démarrer |
-| CI/CD | GitHub Actions, CodeQL, Dependabot | GitLab CI, Jenkins | Intégré au dépôt GitHub, gratuit pour un dépôt public |
+| CI/CD | GitHub Actions, CodeQL, Dependabot, Trivy | GitLab CI, Jenkins | Intégré au dépôt GitHub, gratuit pour un dépôt public ; images scannées chaque semaine |
 | Tests | JUnit 5, Mockito, Testcontainers, Vitest, Playwright | H2 en mémoire, Cypress | Tests d'intégration sur un vrai PostgreSQL ; Playwright couvre ordinateur et mobile |
 | Outils de développement | Git, IntelliJ IDEA, Gradle (Kotlin DSL), Bun, ESLint, Prettier, husky + commitlint | Maven, npm | Builds reproductibles ; style et messages de commit vérifiés automatiquement |
 
@@ -231,8 +231,9 @@ back-end, 223 tests unitaires côté front et 45 scénarios de bout en bout pass
 fonctionnement, sans puis avec jeton). Deux défauts réels ont été corrigés : une erreur 500 sur
 un corps multipart malformé, qui devient un 400, et un en-tête `Cross-Origin-Resource-Policy`
 absent. Les alertes d'injection SQL et la CVE-2018-1258 sont des faux positifs, vérifiés à la
-main. Les vulnérabilités restantes (outil de build du front, systèmes de base des images
-Docker) sont acceptées et suivies en issues.
+main. Les images Docker sont depuis épinglées par digest et scannées chaque semaine
+par Trivy en CI ; les vulnérabilités restantes (outil de build du front, une CVE non exploitable
+de `gosu` en exception datée) sont acceptées et suivies.
 
 **[PERF.md](../PERF.md) : performance.** Le test de charge k6 du téléchargement par lien (fichier de 10 Mo,
 jusqu'à 25 destinataires simultanés, à travers Traefik en HTTPS) ne produit aucune erreur. Les
