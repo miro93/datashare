@@ -117,16 +117,15 @@ tasks.check {
     dependsOn("jacocoAllTestsReport")
 }
 
-tasks.register("jacocoAgentPath") {
+// Tâche Sync plutôt qu'un copy {} dans doLast : compatible avec le cache de configuration.
+tasks.register<Sync>("jacocoAgentPath") {
     description = "Affiche le chemin de l'agent JaCoCo à passer à la JVM (-javaagent)."
     group = "verification"
-    val agentJar = configurations["jacocoAgent"]
-    val target = layout.buildDirectory.dir("jacoco-agent")
-    doLast {
-        copy {
-            from(zipTree(agentJar.singleFile)) { include("jacocoagent.jar") }
-            into(target)
-        }
-        println(target.get().file("jacocoagent.jar").asFile.absolutePath)
-    }
+    val agentArchive: FileCollection = configurations["jacocoAgent"]
+    from({ zipTree(agentArchive.singleFile) }) { include("jacocoagent.jar") }
+    into(layout.buildDirectory.dir("jacoco-agent"))
+    val agentJar = layout.buildDirectory.file("jacoco-agent/jacocoagent.jar")
+    // Toujours exécutée : le chemin doit s'afficher même quand l'agent est déjà extrait.
+    doNotTrackState("Affiche le chemin de l'agent à chaque appel")
+    doLast { println(agentJar.get().asFile.absolutePath) }
 }
