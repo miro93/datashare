@@ -308,7 +308,7 @@ onBeforeUnmount(() => {
   font: inherit;
   font-size: 16px;
   line-height: 16px;
-  color: #ba681f;
+  color: #a45c1b;
   background: #fff;
   border: 1px solid rgba(205, 94, 20, 0.5);
   border-radius: 8px;
@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
 .ds-progress progress {
   flex: 1 0 0;
   height: 8px;
-  accent-color: #ba681f;
+  accent-color: #a45c1b;
 }
 
 .ds-success {
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
   line-height: 24px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #ba681f;
+  color: #a45c1b;
   background: #f3f3f3;
   border-radius: 8px;
 }
@@ -409,7 +409,7 @@ onBeforeUnmount(() => {
   font-size: 16px;
   line-height: 16px;
   white-space: nowrap;
-  color: #ba681f;
+  color: #a45c1b;
   background: rgba(255, 129, 45, 0.13);
   border: 1px solid rgba(205, 94, 20, 0.5);
   border-radius: 8px;

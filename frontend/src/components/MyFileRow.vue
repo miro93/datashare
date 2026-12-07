@@ -202,7 +202,7 @@ async function openActions(): Promise<void> {
   line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #ba681f;
+  color: #a45c1b;
   background: rgba(255, 129, 45, 0.06);
   border: 1px solid rgba(205, 94, 20, 0.5);
   border-radius: 999px;
@@ -242,7 +242,7 @@ async function openActions(): Promise<void> {
   font-size: 13px;
   line-height: 16px;
   white-space: nowrap;
-  color: #ba681f;
+  color: #a45c1b;
   text-decoration: none;
   background: rgba(255, 129, 45, 0.06);
   border: 1px solid rgba(205, 94, 20, 0.5);
@@ -263,7 +263,7 @@ async function openActions(): Promise<void> {
   width: 28px;
   height: 28px;
   padding: 0;
-  color: #ba681f;
+  color: #a45c1b;
   background: rgba(255, 129, 45, 0.06);
   border: 1px solid rgba(205, 94, 20, 0.5);
   border-radius: 6px;

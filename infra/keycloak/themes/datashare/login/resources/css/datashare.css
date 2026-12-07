@@ -134,10 +134,10 @@ body {
 }
 
 .ds-btn--dark { color: #f3eeea; background: #2c2c2c; }
-.ds-btn--link { color: #e27f29; background: transparent; }
+.ds-btn--link { color: #a45c1b; background: transparent; }
 .ds-btn--primary {
   width: 100%;
-  color: #ba681f;
+  color: #a45c1b;
   background: rgba(255, 129, 45, 0.13);
   border-color: rgba(205, 94, 20, 0.5);
 }

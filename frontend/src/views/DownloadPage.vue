@@ -291,7 +291,7 @@ async function download(): Promise<void> {
   font-size: 16px;
   line-height: 16px;
   white-space: nowrap;
-  color: #ba681f;
+  color: #a45c1b;
   background: rgba(255, 129, 45, 0.13);
   border: 1px solid rgba(205, 94, 20, 0.5);
   border-radius: 8px;

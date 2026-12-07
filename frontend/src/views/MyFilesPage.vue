@@ -361,7 +361,7 @@ onIonViewWillEnter(() => {
   font: inherit;
   font-size: 14px;
   line-height: 16px;
-  color: #ba681f;
+  color: #a45c1b;
   text-decoration: none;
   background: rgba(255, 129, 45, 0.06);
   border: 1px solid rgba(205, 94, 20, 0.5);
