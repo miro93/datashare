@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -22,7 +21,7 @@ public final class TagLabels {
 
     /**
      * Nettoie la liste brute : blancs de début et de fin retirés (espaces Unicode et BOM compris),
-     * libellés vides ignorés, doublons fusionnés sans tenir compte de la casse ({@link Locale#ROOT},
+     * libellés vides ignorés, doublons fusionnés sans tenir compte de la casse ({@link #lowerCase},
      * comme {@code lower()} de l'index unique) en gardant la première écriture rencontrée.
      *
      * @throws TagExceptions.Invalid si un libellé dépasse 30 caractères Unicode (points de code) ou
@@ -41,12 +40,24 @@ public final class TagLabels {
             if (label.codePointCount(0, label.length()) > MAX_LENGTH) {
                 throw new TagExceptions.Invalid("Un tag ne peut pas dépasser 30 caractères");
             }
-            labels.putIfAbsent(label.toLowerCase(Locale.ROOT), label);
+            labels.putIfAbsent(lowerCase(label), label);
         }
         if (labels.size() > MAX_TAGS) {
             throw new TagExceptions.Invalid("Un fichier porte au plus 20 tags");
         }
         return List.copyOf(labels.values());
+    }
+
+    /**
+     * Met en minuscules caractère par caractère ({@link Character#toLowerCase(int)}), sans règle de
+     * contexte ni de langue : c'est la règle de {@code lower()} de PostgreSQL, qui porte l'index unique
+     * des tags. {@link String#toLowerCase} en diffère sur le sigma final grec (« Σ » en fin de mot
+     * devient « ς ») et le I pointé turc (« İ » devient deux caractères).
+     */
+    public static String lowerCase(String label) {
+        final StringBuilder lower = new StringBuilder(label.length());
+        label.codePoints().forEach(codePoint -> lower.appendCodePoint(Character.toLowerCase(codePoint)));
+        return lower.toString();
     }
 
     /**

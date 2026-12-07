@@ -1,10 +1,13 @@
 package io.github.miro93.datashare.repository;
 
 import io.github.miro93.datashare.TestcontainersConfiguration;
+import io.github.miro93.datashare.util.TagLabels;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -151,6 +154,15 @@ class TagRepositoryTests {
                 .single();
 
         assertThat(definition).contains("ORDER BY id_tag FOR UPDATE");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ΟΔΟΣ", "İzmir", "Été", "STRASSE", "Ǆ"})
+    void theJavaLowerCaseMatchesTheLowerOfTheUniqueIndex(String label) {
+        // Issue #30 : la fusion des doublons côté Java suit la règle de l'index unique.
+        String lower = jdbc.sql("SELECT lower(?)").param(label).query(String.class).single();
+
+        assertThat(TagLabels.lowerCase(label)).isEqualTo(lower);
     }
 
 }

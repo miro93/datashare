@@ -65,6 +65,7 @@ import AppCallout from '@/components/AppCallout.vue';
 import MyFileRow from '@/components/MyFileRow.vue';
 import MyFilesLayout from '@/components/MyFilesLayout.vue';
 import TagsEditor from '@/components/TagsEditor.vue';
+import { lowerCase } from '@/utils/tags';
 
 const TABS: { status: FileStatusFilter; label: string }[] = [
   { status: 'all', label: 'Tous' },
@@ -95,7 +96,7 @@ const emptyText = computed(() =>
   tag.value ? `${EMPTY_TEXT[status.value]} avec le tag « ${tag.value} »` : EMPTY_TEXT[status.value],
 );
 
-const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const sameTag = (a: string, b: string) => lowerCase(a) === lowerCase(b);
 
 /** Numéro du dernier chargement : la réponse d'un onglet ou d'un tag quitté entre-temps est ignorée. */
 let lastLoad = 0;
