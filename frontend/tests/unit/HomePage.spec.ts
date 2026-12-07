@@ -68,6 +68,16 @@ describe('HomePage', () => {
     expect(wrapper.getComponent(UploadCardStub).props('file')).toBe(report);
   });
 
+  test('sur mobile, le pied de page est masqué sous la carte, comme sur la maquette iPhone', async () => {
+    // Issue #18 : la classe ne masque le pied de page qu'en dessous de 768 px (CSS de la page).
+    const wrapper = mountPage();
+    expect(wrapper.get('footer').classes()).not.toContain('ds-footer--under-card');
+
+    await choose(wrapper, [report]);
+
+    expect(wrapper.get('footer').classes()).toContain('ds-footer--under-card');
+  });
+
   test('« Changer » rouvre le sélecteur ; une sélection annulée garde le fichier précédent', async () => {
     const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     const wrapper = mountPage();
