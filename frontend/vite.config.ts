@@ -20,6 +20,16 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
+  build: {
+    rolldownOptions: {
+      treeshake: {
+        // @ionic/vue importe les 80 composants d'@ionic/core, qui ne se déclare pas sans effets de
+        // bord : sans cette règle, tous sont embarqués, même inutilisés (~1 Mo). Un composant utilisé
+        // reste inclus, avec son enregistrement (defineCustomElement appelé par @ionic/vue).
+        moduleSideEffects: (id) => !id.includes('/node_modules/@ionic/core/components/') || id.endsWith('.css'),
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
