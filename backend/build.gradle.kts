@@ -34,7 +34,7 @@ dependencies {
     // Module cœur seul, utilisé par programme : ni AOP ni starter Spring.
     implementation("io.github.resilience4j:resilience4j-circuitbreaker:2.4.0")
     implementation("xyz.capybara:clamav-client:2.3.0")
-    implementation(platform("software.amazon.awssdk:bom:2.59.15"))
+    implementation(platform("software.amazon.awssdk:bom:2.60.4"))
     implementation("software.amazon.awssdk:s3")
     // tika-core seul : détection du type réel par signature, sans les analyseurs de contenu.
     implementation("org.apache.tika:tika-core:4.2.0")
